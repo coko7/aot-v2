@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+
+{% block title %}{{ t.get("title") }}{% endblock %}
+{% block head %}<link rel="stylesheet" href="/static/css/home.css">{% endblock %}
+{% block body_attrs %}{% endblock %}
+
+{% block content %}
+<header>
+    <h1><span class="wheel">⏳</span> {{ t.get("title") }} <span class="wheel">🎄</span></h1>
+    <h2>{{ edition_label }}</h2>
+</header>
+
+<p id="greeting">{{ greeting }}</p>
+
+{% if ends_soon %}
+<div id="important-game-msg">
+    <span style="font-size: 1rem;">⭐</span>
+    <span style="font-size: 1.5rem;">❄️</span>
+    <span style="font-size: 2rem;">⚠️</span>
+    <span style="font-size: 1.5rem;">❄️</span>
+    <span style="font-size: 1rem;">⭐</span>
+    <p>{{ t.get("index.game_ends_soon_text")|safe }}</p>
+</div>
+{% endif %}
+
+{% if over %}
+<div id="important-game-msg">
+    <p>{{ t.get("index.game_over_text")|safe }}</p>
+    {% if let Some(winner) = winner %}
+    <p><span id="winner-span">{{ winner }}</span></p>
+    {% endif %}
+</div>
+{% endif %}
+
+<main>
+    <ul class="navbar">
+        <li><a href="/about">&#xF05A; {{ t.get("index.about") }}</a></li>
+        {% if logged_in %}
+        <li><a href="/me">&#xF007; {{ t.get("index.profile") }}</a></li>
+        <li>
+            <form class="inline" method="post" action="/logout">
+                <button class="link" type="submit">&#xF0343; {{ t.get("index.logout") }}</button>
+            </form>
+        </li>
+        {% else %}
+        <li><a href="/login">&#xF0342; {{ t.get("index.login") }}</a></li>
+        {% endif %}
+        <li><a href="/leaderboard">&#xEE6B; {{ t.get("index.leaderboard") }}</a></li>
+    </ul>
+
+    {% if let Some(secs) = countdown_secs %}
+    <div id="unlock-time-text">
+        <p>{{ countdown_label }} <span id="time-left" data-seconds="{{ secs }}"></span></p>
+    </div>
+    {% endif %}
+
+    <div class="days">
+        {% for d in days %}
+            {% if d.open %}
+                {% if d.guessed %}
+                <a class="day-link guessed" href="/day/{{ d.day }}">⭐</a>
+                {% else %}
+                <a class="day-link" href="/day/{{ d.day }}">{{ d.day }}</a>
+                {% endif %}
+            {% else %}
+            <a class="day-link disabled">{{ d.day }}</a>
+            {% endif %}
+        {% endfor %}
+    </div>
+</main>
+{% endblock %}
+
+{% block home %}{% endblock %}
+{% block scripts %}<script src="/static/js/countdown.js"></script>{% endblock %}

@@ -1,0 +1,239 @@
+:root {
+    --background-color: #1e1e2e;
+    --surface-color: #45475a;
+    --text-color: #cdd6f4;
+    --accent-color: #cba6f7;
+    --header-color: #fab387;
+    --sub-header-color: #f9e2af;
+    --important-color: #f38ba8;
+}
+
+@font-face {
+    font-family: "0xProto Nerd Font";
+    src: url("/static/fonts/0xProtoNerdFont-Regular.ttf") format("truetype");
+    font-weight: normal;
+    font-style: normal;
+    font-display: swap;
+}
+
+* {
+    font-family: "0xProto Nerd Font";
+}
+
+body {
+    background-color: var(--background-color);
+    color: var(--text-color);
+}
+
+.center {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+}
+
+header {
+    text-align: center;
+    margin: 3em 0;
+}
+
+header>h1 {
+    color: var(--header-color);
+}
+
+header>h2 {
+    color: var(--sub-header-color);
+}
+
+a {
+    color: var(--accent-color);
+    padding: 0.1em;
+    border-radius: 1px;
+    text-decoration: none;
+    transition-duration: 0.1s;
+}
+
+a:hover {
+    color: var(--background-color);
+    background-color: var(--accent-color);
+
+}
+
+#go-home {
+    text-align: center;
+}
+
+a#link-go-home {
+    margin: 1em;
+    display: inline-block;
+    background-color: var(--background-color);
+    color: var(--accent-color);
+    font-weight: bold;
+    border: 2px dashed var(--accent-color);
+    cursor: pointer;
+    padding: 0.5em 2.5em;
+    transition: 0.1s all;
+    border-radius: 10px;
+    font-size: 1.2rem;
+}
+
+a#link-go-home:hover {
+    background-color: var(--accent-color);
+    color: var(--background-color);
+}
+
+button,
+input[type="file"]::file-selector-button,
+.file-upload-btn {
+    background-color: var(--accent-color);
+    color: var(--background-color);
+    font-weight: bold;
+    border: 2px solid var(--accent-color);
+    cursor: pointer;
+    padding: 1em;
+    transition: 0.1s all;
+    border-radius: 10px;
+    font-size: 1em;
+}
+
+button:disabled {
+    font-style: italic;
+    cursor: default;
+}
+
+button:hover:not(:disabled),
+input[type="file"]::file-selector-button:hover,
+.file-upload-btn:hover:not(:disabled) {
+    background-color: var(--background-color);
+    color: var(--accent-color);
+}
+
+textarea {
+    -webkit-user-select: none;
+    /* Safari and Chrome */
+    -moz-user-select: none;
+    /* Firefox */
+    -ms-user-select: none;
+    /* Internet Explorer/Edge */
+    user-select: none;
+    /* Standard syntax */
+    background-color: var(--surface-color);
+    color: var(--text-color);
+    border: none;
+    padding: 1em;
+    max-width: 800px;
+}
+
+textarea:focus {
+    outline: none;
+}
+
+ul {
+    list-style-type: none;
+}
+
+@media screen and (max-width: 650px) {
+    textarea {
+        max-width: 350px;
+    }
+
+    img.image-404 {
+        max-width: 400px;
+    }
+}
+
+img {
+    border: 2px solid var(--accent-color);
+}
+
+#important-game-msg {
+    color: var(--important-color);
+    text-align: center;
+}
+
+#winner-span {
+    font-size: 1.5rem;
+    background: linear-gradient(90deg,
+            /* sharp gold */
+            #e6c045,
+            /* bright punchy gold highlight */
+            #ffd86b,
+            /* retro-punk aqua (cyan neon) */
+            #00f7ff,
+            /* deeper electric aqua */
+            #00c8ff,
+            /* neon magenta/pink */
+            #ff39c6,
+            /* hot neon pink */
+            #ff0099);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+
+    text-shadow:
+        /* gold glow */
+        0 0 6px rgba(255, 230, 150, 0.6),
+        /* aqua neon */
+        0 0 10px rgba(0, 255, 255, 0.55),
+        /* neon pink */
+        0 0 16px rgba(255, 0, 170, 0.55);
+}
+
+#winner-span::before {
+    font-size: 1.5rem;
+    background: linear-gradient(135deg, #FFD700 0%, #FFED4E 25%, #C5A028 50%, #FFD700 75%, #FFED4E 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    content: " ";
+    text-shadow: none;
+}
+
+/* ---- v2 additions ---- */
+
+.error {
+    color: var(--important-color);
+}
+
+.notice {
+    color: var(--sub-header-color);
+    font-size: 1.2em;
+}
+
+/* Logout is a POST form styled like the other navbar links */
+form.inline {
+    display: inline;
+    margin: 0;
+}
+
+button.link {
+    all: unset;
+    color: var(--accent-color);
+    padding: 0.25em;
+    margin: 0 0.5em;
+    cursor: pointer;
+    transition-duration: 0.1s;
+}
+
+button.link:hover {
+    color: var(--background-color);
+    background-color: var(--accent-color);
+}
+
+input[type="text"],
+input:not([type]),
+input[type="password"],
+input[type="time"] {
+    background-color: var(--surface-color);
+    color: var(--text-color);
+    border: 2px solid var(--accent-color);
+    border-radius: 10px;
+    padding: 0.5em;
+    font-size: 1em;
+}
+
+.auth-form label {
+    display: block;
+    margin-bottom: 0.3em;
+    color: var(--sub-header-color);
+}

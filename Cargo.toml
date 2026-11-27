@@ -1,0 +1,33 @@
+[package]
+name = "aot"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+anyhow = "1.0.105"
+argon2 = "0.6.0"
+askama = "0.16.1"
+axum = "0.8.9"
+chrono = { version = "0.4.45", features = ["serde"] }
+clap = { version = "4.6.10", features = ["derive"] }
+image = { version = "0.25.10", default-features = false, features = ["jpeg"] }
+kamadak-exif = { version = "0.6.2", default-features = false }
+oauth2 = "5.0.0"
+rand = "0.10.4"
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "json"] }
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1.0.154"
+sqlx = { version = "0.9.1", features = ["runtime-tokio", "sqlite", "chrono", "migrate", "macros"] }
+tokio = { version = "1.54.1", features = ["full"] }
+toml = "1.2.3"
+tower-http = { version = "0.7.1", features = ["fs", "trace", "set-header"] }
+tower-sessions = "0.15.0"
+tower-sessions-sqlx-store = { version = "0.16.0", features = ["sqlite"] }
+tracing = "0.1.44"
+tracing-subscriber = { version = "0.3.23", features = ["env-filter"] }
+
+[dev-dependencies]
+tower = { version = "0.5.3", features = ["util"] }
+
+[profile.release]
+strip = true

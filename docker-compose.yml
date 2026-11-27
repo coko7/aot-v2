@@ -1,0 +1,24 @@
+services:
+  aot:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      AOT_BASE_URL: https://${AOT_DOMAIN}
+    volumes:
+      # aot.db, pictures/ and backups/ live here. Must be writable by uid 1000.
+      - ./data:/data
+    networks:
+      - traefik
+    labels:
+      traefik.enable: "true"
+      traefik.docker.network: ${TRAEFIK_NETWORK}
+      traefik.http.routers.aot.rule: Host(`${AOT_DOMAIN}`)
+      traefik.http.routers.aot.entrypoints: ${TRAEFIK_ENTRYPOINT:-websecure}
+      traefik.http.routers.aot.tls.certresolver: ${TRAEFIK_CERTRESOLVER}
+      traefik.http.services.aot.loadbalancer.server.port: "7878"
+
+networks:
+  traefik:
+    name: ${TRAEFIK_NETWORK}
+    external: true

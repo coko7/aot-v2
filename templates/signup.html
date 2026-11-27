@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+
+{% block title %}AOT | {{ t.get("auth.signup_title") }}{% endblock %}
+
+{% block content %}
+<main class="center">
+    <header>
+        <h1>{{ t.get("auth.signup_title") }}</h1>
+    </header>
+
+    {% if let Some(error) = error %}<p class="error">{{ error }}</p>{% endif %}
+
+    <p>{{ t.get("auth.signup_hint") }}</p>
+
+    <form class="auth-form" method="post" action="/signup">
+        <p>
+            <label for="login">{{ t.get("auth.login_name") }}</label>
+            <input id="login" name="login" value="{{ login }}" autocomplete="username" minlength="3" maxlength="32" pattern="[A-Za-z0-9._\-]+" required>
+        </p>
+        <p>
+            <label for="password">{{ t.get("auth.password") }}</label>
+            <input id="password" name="password" type="password" autocomplete="new-password" minlength="8" maxlength="128" required>
+        </p>
+        <p>
+            <label for="password_confirm">{{ t.get("auth.password_confirm") }}</label>
+            <input id="password_confirm" name="password_confirm" type="password" autocomplete="new-password" minlength="8" maxlength="128" required>
+        </p>
+        <button type="submit">{{ t.get("auth.submit_signup") }}</button>
+    </form>
+
+    <p><i>{{ t.get("auth.no_recovery") }}</i></p>
+</main>
+{% endblock %}

@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+
+{% block title %}AOT | {{ t.get("auth.title") }}{% endblock %}
+
+{% block content %}
+<main class="center">
+    <header>
+        <h1>{{ t.get("auth.title") }}</h1>
+    </header>
+
+    {% if let Some(error) = error %}<p class="error">{{ error }}</p>{% endif %}
+
+    {% if !providers.is_empty() %}
+    <p>{{ t.get("auth.login_with") }}:</p>
+    <div>
+        {% for p in providers %}
+        <p><a href="/auth/{{ p.id }}">{{ p.icon|safe }} {{ p.label }}</a></p>
+        {% endfor %}
+    </div>
+    <p>{{ t.get("auth.or_password") }}</p>
+    {% endif %}
+
+    <form class="auth-form" method="post" action="/login">
+        <p>
+            <label for="login">{{ t.get("auth.login_name") }}</label>
+            <input id="login" name="login" value="{{ login }}" autocomplete="username" required>
+        </p>
+        <p>
+            <label for="password">{{ t.get("auth.password") }}</label>
+            <input id="password" name="password" type="password" autocomplete="current-password" required>
+        </p>
+        <button type="submit">{{ t.get("auth.submit_login") }}</button>
+    </form>
+
+    <p>{{ t.get("auth.no_account") }} <a href="/signup">{{ t.get("auth.signup_link") }}</a></p>
+</main>
+{% endblock %}

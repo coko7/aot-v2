@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+
+{% block title %}AOT | {{ title }}{% endblock %}
+{% block head %}<link rel="stylesheet" href="/static/css/day.css">{% endblock %}
+
+{% block content %}
+<header>
+    <h1>{{ title }}</h1>
+    {% if guess.is_some() %}
+    <h2>{{ t.get("day.already_guessed") }}</h2>
+    {% else %}
+    <h2>{{ t.get("day.guess_today") }}</h2>
+    {% endif %}
+</header>
+
+<div class="center">
+    {% if let Some(notice) = notice %}<p class="notice">🎉 {{ notice }}</p>{% endif %}
+    {% if let Some(error) = error %}<p class="error">{{ error }}</p>{% endif %}
+
+    {% if let Some(picture) = picture %}
+    <img id="daily-pic" src="/day/{{ day }}/picture" alt="{{ title }}">
+    <div class="hints">
+        {% if !picture.date_hint.is_empty() %}
+        <p title="{{ t.get("day.hint_original_date") }}">&#xF073; {{ picture.date_hint }}</p>
+        {% endif %}
+        {% if let Some(answer) = answer %}
+        <p id="real-time" title="{{ t.get("day.hint_real_time") }}">&#xF017; {{ answer }}</p>
+        {% endif %}
+        {% if !picture.location_hint.is_empty() %}
+        <p title="{{ t.get("day.hint_location") }}">&#xED00; {{ picture.location_hint }}</p>
+        {% endif %}
+    </div>
+
+    {% if let Some(g) = guess %}
+    <div class="my-guess">
+        <p id="guessed-time" title="{{ t.get("day.hint_your_guess") }}">&#xEDC7; {{ g.time }}</p>
+        <p id="user-points" title="{{ t.get("day.hint_your_points") }}">&#xF005; {{ g.base }}{% if g.bonus > 0 %} + {{ g.bonus }} <small>({{ t.get("day.same_day_bonus") }})</small>{% endif %}</p>
+    </div>
+    <p><a href="/me">&#xF105; {{ t.get("day.check_progress") }} &#xF104;</a></p>
+    {% else if can_guess %}
+    <form id="guess-daily-picture" method="post" action="/day/{{ day }}/guess">
+        <p>
+            <label for="time-guess">{{ t.get("day.hint_your_guess") }}:</label>
+            <input id="time-guess" type="time" name="guess" required>
+        </p>
+        <button type="submit">{{ t.get("day.submit_text") }}</button>
+    </form>
+    {% else if !logged_in %}
+    <p><a href="/login">{{ t.get("day.login_required") }}</a></p>
+    {% endif %}
+    {% else %}
+    <p>{{ t.get("day.coming_soon") }}</p>
+    {% endif %}
+
+    <p><a href="/about#faq-point-system">&#xF105; {{ t.get("check_point_system") }} &#xF104;</a></p>
+</div>
+{% endblock %}

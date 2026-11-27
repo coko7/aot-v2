@@ -1,0 +1,235 @@
+//! End-to-end tests through the real router, with an in-memory database and a pinned clock.
+
+use axum::body::{Body, to_bytes};
+use axum::http::{HeaderMap, Request, header};
+use chrono::{DateTime, Duration, Utc};
+use tower::ServiceExt;
+
+use super::*;
+use crate::game;
+
+const BASE_URL: &str = "http://localhost:7878";
+
+async fn app_at(now: DateTime<Utc>) -> Router {
+    let pool = db::connect_memory().await;
+    let data_dir = std::env::temp_dir().join(format!("aot-test-{:x}", rand::random::<u64>()));
+    std::fs::create_dir_all(data_dir.join("pictures")).unwrap();
+    std::fs::write(data_dir.join("pictures/day1.jpg"), b"fake jpeg").unwrap();
+    let picture = db::Picture {
+        edition: game::current().year,
+        day: 1,
+        file: "day1.jpg".into(),
+        answer_minutes: 10 * 60,
+        date_hint: "July".into(),
+        location_hint: "Lisbon".into(),
+    };
+    db::upsert_picture(&pool, &picture).await.unwrap();
+    let config = Config {
+        listen: String::new(),
+        base_url: BASE_URL.into(),
+        data_dir,
+        static_dir: "static".into(),
+        discord: None,
+        github: None,
+        microsoft: None,
+        fake_now: None,
+    };
+    let store = SqliteStore::new(pool.clone());
+    store.migrate().await.unwrap();
+    router(AppState::new(config, pool, Clock::starting_at(now)), store)
+}
+
+struct Reply {
+    status: StatusCode,
+    headers: HeaderMap,
+    body: String,
+}
+
+impl Reply {
+    fn location(&self) -> &str {
+        self.headers
+            .get(header::LOCATION)
+            .map(|v| v.to_str().unwrap())
+            .unwrap_or_default()
+    }
+}
+
+async fn send(app: &Router, method: &str, uri: &str, cookie: Option<&str>, form: Option<&str>, origin: &str) -> Reply {
+    let mut req = Request::builder().method(method).uri(uri);
+    if let Some(cookie) = cookie {
+        req = req.header(header::COOKIE, cookie);
+    }
+    let body = match form {
+        Some(form) => {
+            req = req
+                .header(header::CONTENT_TYPE, "application/x-www-form-urlencoded")
+                .header(header::ORIGIN, origin);
+            Body::from(form.to_owned())
+        }
+        None => Body::empty(),
+    };
+    let res = app.clone().oneshot(req.body(body).unwrap()).await.unwrap();
+    let (status, headers) = (res.status(), res.headers().clone());
+    let body = String::from_utf8_lossy(&to_bytes(res.into_body(), usize::MAX).await.unwrap()).into_owned();
+    Reply { status, headers, body }
+}
+
+async fn get(app: &Router, uri: &str, cookie: Option<&str>) -> Reply {
+    send(app, "GET", uri, cookie, None, BASE_URL).await
+}
+
+async fn post(app: &Router, uri: &str, cookie: Option<&str>, form: &str) -> Reply {
+    send(app, "POST", uri, cookie, Some(form), BASE_URL).await
+}
+
+/// Signs up a password user and returns the session cookie.
+async fn signup(app: &Router, login: &str) -> String {
+    let reply = post(
+        app,
+        "/signup",
+        None,
+        &format!("login={login}&password=secretpass&password_confirm=secretpass"),
+    )
+    .await;
+    assert_eq!(reply.status, StatusCode::SEE_OTHER, "{}", reply.body);
+    let cookie = reply
+        .headers
+        .get(header::SET_COOKIE)
+        .expect("session cookie")
+        .to_str()
+        .unwrap();
+    cookie.split(';').next().unwrap().to_owned()
+}
+
+#[tokio::test]
+async fn full_guess_flow() {
+    let edition = game::current();
+    let app = app_at(edition.starts_at + Duration::hours(1)).await;
+    let cookie = signup(&app, "alice").await;
+
+    let page = get(&app, "/day/1", Some(&cookie)).await;
+    assert_eq!(page.status, StatusCode::OK);
+    assert!(page.body.contains("action=\"/day/1/guess\""));
+    assert!(!page.body.contains("10:00"), "answer must stay hidden before guessing");
+
+    let reply = post(&app, "/day/1/guess", Some(&cookie), "guess=11%3A00").await;
+    assert_eq!(reply.location(), "/day/1?guessed=1");
+
+    // 1h off -> 100 points, plus the same-day bonus
+    let page = get(&app, "/day/1?guessed=1", Some(&cookie)).await;
+    assert!(page.body.contains("10:00"), "answer revealed after guessing");
+    assert!(page.body.contains("120 points"), "{}", page.body);
+
+    let reply = post(&app, "/day/1/guess", Some(&cookie), "guess=10%3A00").await;
+    assert_eq!(reply.location(), "/day/1?error=already_guessed");
+
+    let board = get(&app, "/leaderboard", None).await;
+    assert!(
+        board.body.contains("120 &#xF274;") || board.body.contains("120"),
+        "{}",
+        board.body
+    );
+    let me = get(&app, "/me", Some(&cookie)).await;
+    assert!(me.body.contains("11:00") && me.body.contains("alice"));
+
+    let reply = post(&app, "/day/1/guess", None, "guess=10%3A00").await;
+    assert_eq!(reply.location(), "/login", "anonymous guess goes to login");
+}
+
+#[tokio::test]
+async fn nothing_is_visible_before_unlock() {
+    let edition = game::current();
+    let app = app_at(edition.starts_at - Duration::minutes(1)).await;
+    assert_eq!(get(&app, "/day/1", None).await.status, StatusCode::NOT_FOUND);
+    assert_eq!(get(&app, "/day/1/picture", None).await.status, StatusCode::NOT_FOUND);
+    let cookie = signup(&app, "early-bird").await;
+    let reply = post(&app, "/day/1/guess", Some(&cookie), "guess=10%3A00").await;
+    assert_eq!(reply.location(), "/day/1?error=closed");
+    let home = get(&app, "/", None).await;
+    assert!(home.body.contains("id=\"time-left\""), "countdown to the start");
+}
+
+#[tokio::test]
+async fn unlocked_day_without_picture_is_coming_soon() {
+    let edition = game::current();
+    let app = app_at(edition.unlock_at(2) + Duration::minutes(1)).await;
+    let page = get(&app, "/day/2", None).await;
+    assert_eq!(page.status, StatusCode::OK);
+    assert!(!page.body.contains("daily-pic"));
+    assert_eq!(get(&app, "/day/2/picture", None).await.status, StatusCode::NOT_FOUND);
+    assert_eq!(get(&app, "/day/3", None).await.status, StatusCode::NOT_FOUND);
+}
+
+#[tokio::test]
+async fn game_over_reveals_answers_and_blocks_guesses() {
+    let edition = game::current();
+    let app = app_at(edition.ends_at + Duration::hours(1)).await;
+    let page = get(&app, "/day/1", None).await;
+    assert!(page.body.contains("10:00"), "answer shown to everyone after the end");
+    let cookie = signup(&app, "latecomer").await;
+    let reply = post(&app, "/day/1/guess", Some(&cookie), "guess=10%3A00").await;
+    assert_eq!(reply.location(), "/day/1?error=closed");
+}
+
+#[tokio::test]
+async fn picture_is_served_once_unlocked() {
+    let app = app_at(game::current().starts_at).await;
+    let reply = get(&app, "/day/1/picture", None).await;
+    assert_eq!(reply.status, StatusCode::OK);
+    assert_eq!(reply.headers.get(header::CONTENT_TYPE).unwrap(), "image/jpeg");
+    assert_eq!(reply.body, "fake jpeg");
+}
+
+#[tokio::test]
+async fn auth_rules() {
+    let app = app_at(game::current().starts_at).await;
+    let foreign = send(
+        &app,
+        "POST",
+        "/signup",
+        None,
+        Some("login=x&password=y&password_confirm=y"),
+        "https://evil.example",
+    )
+    .await;
+    assert_eq!(foreign.status, StatusCode::FORBIDDEN);
+
+    signup(&app, "bob").await;
+    let taken = post(
+        &app,
+        "/signup",
+        None,
+        "login=BOB&password=secretpass&password_confirm=secretpass",
+    )
+    .await;
+    assert!(taken.body.contains("already taken"), "logins are case-insensitive");
+    let wrong = post(&app, "/login", None, "login=bob&password=nopenopenope").await;
+    assert!(wrong.body.contains("Wrong login or password"));
+    let ok = post(&app, "/login", None, "login=bob&password=secretpass").await;
+    assert_eq!(ok.status, StatusCode::SEE_OTHER);
+    let short = post(
+        &app,
+        "/signup",
+        None,
+        "login=carol&password=short&password_confirm=short",
+    )
+    .await;
+    assert!(short.body.contains("8 to 128"));
+}
+
+#[tokio::test]
+async fn static_pages_render() {
+    let app = app_at(game::current().starts_at).await;
+    for (uri, status) in [
+        ("/", 200),
+        ("/about", 200),
+        ("/login", 200),
+        ("/signup", 200),
+        ("/leaderboard", 200),
+        ("/nope", 404),
+        ("/day/abc", 404),
+    ] {
+        assert_eq!(get(&app, uri, None).await.status.as_u16(), status, "{uri}");
+    }
+    assert_eq!(get(&app, "/me", None).await.location(), "/login");
+}

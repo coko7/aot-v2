@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+
+{% block title %}AOT | {{ t.get("leaderboard.title") }}{% endblock %}
+{% block head %}<link rel="stylesheet" href="/static/css/leaderboard.css">{% endblock %}
+
+{% block content %}
+<header>
+    <h1>{{ t.get("leaderboard.title") }}</h1>
+</header>
+
+<div class="center">
+    <p>{{ max_score_text|safe }}</p>
+
+    <p><a href="/about#faq-point-system">&#xF105; {{ t.get("check_point_system") }} &#xF104;</a></p>
+
+    <p>
+        {% if show_hidden %}
+        <a href="/leaderboard">{{ t.get("leaderboard.hide_hidden_players") }}</a>
+        {% else %}
+        <a href="/leaderboard?hidden=1">{{ t.get("leaderboard.show_hidden_players") }}</a>
+        {% endif %}
+    </p>
+
+    <table>
+        <tr>
+            <th>{{ t.get("leaderboard.rank") }}</th>
+            <th>{{ t.get("leaderboard.user") }}</th>
+            <th>{{ t.get("leaderboard.guesses") }}</th>
+            <th>{{ t.get("leaderboard.score") }}</th>
+            <th>{{ t.get("leaderboard.accuracy") }}</th>
+        </tr>
+        {% for row in rows %}
+        <tr class="rank-{{ row.rank }}{% if row.standing.hidden %} hidden{% endif %}">
+            <td class="rank">{{ row.rank }}</td>
+            <td class="username">{{ row.standing.name }}</td>
+            <td class="guesses">{{ row.standing.guesses }} &#xF274;</td>
+            <td class="score">{{ row.standing.total }} &#xF005;</td>
+            <td class="accuracy">{% if let Some(accuracy) = row.standing.accuracy %}{{ accuracy }} &#xF08C9;{% endif %}</td>
+        </tr>
+        {% endfor %}
+    </table>
+</div>
+{% endblock %}

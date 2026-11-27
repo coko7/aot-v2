@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+
+{% block title %}AOT | {{ t.get("index.about") }}{% endblock %}
+{% block head %}<link rel="stylesheet" href="/static/css/about.css">{% endblock %}
+{% block body_attrs %}{% endblock %}
+
+{% block content %}
+{% if t.lang == "fr" %}
+{% include "about_fr.html" %}
+{% else %}
+{% include "about_en.html" %}
+{% endif %}
+{% endblock %}
+
+{% block home %}
+<div id="go-home">
+    <a id="link-go-home" href="/">/home &#xF015;</a>
+</div>
+{% endblock %}

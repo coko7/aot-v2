@@ -1,0 +1,106 @@
+<header>
+    <h1>About</h1>
+</header>
+
+<main>
+    <div class="faq-section">
+        <h2>📷 The Game</h2>
+        <p>
+            The <b>Advent of Time</b> <i>"Guess what time it is in Europe"</i> game takes place from the 1st to the 25th of December. <br/>
+            Every day, a new picture will be unlocked. Each picture shows a place somewhere in Europe. <br/>
+            Your goal is to guess the exact time of the day the picture was taken (HH:mm). <br/>
+            The closer your guess is to the actual time in the picture, the more points you will get.
+        </p>
+    </div>
+
+    <div class="faq-section">
+        <h2>🖼️ Pictures</h2>
+        <p>
+            The picture for any given day will always unlock at 6:00 a.m (CET / UTC+1). <br/>
+            The pictures are real photos taken all around Europe. <br/>
+            Hints about the date and location may be shown below each picture.
+        </p>
+    </div>
+
+    <div class="faq-section">
+        <h2>🤔 Guessing</h2>
+        <p>
+            To guess, pick a time slot (HH:mm) using the input box below the picture. <br/>
+            The time to guess is the <b>local time where the photo was taken</b>. There is no time zone conversion: a photo taken at 14:30 in Lisbon is 14:30, a photo taken at 14:30 in Helsinki is 14:30 too. <br/>
+            Once you have made a guess, you cannot undo it, it's locked forever so think carefully before submitting. <br/>
+            Missed a day? You can still guess any unlocked picture until the end of the game. <br/>
+            To learn more about how points are awarded, please refer to the <a href="#faq-point-system">💯 Point system</a> section.
+        </p>
+    </div>
+
+    <div class="faq-section" id="faq-point-system">
+        <h2>💯 Point system</h2>
+        <p>Points are awarded based on how close your guess is to the real time the picture was taken:</p>
+        <math display="block">
+            <mtext>points</mtext><mo>=</mo><mn>{{ max_points }}</mn><mo>×</mo>
+            <msup><mi>e</mi><mrow><mo>−</mo><mfrac><mtext>diff</mtext><mn>{{ tau }}</mn></mfrac></mrow></msup>
+        </math>
+        <p>
+            Where <b>diff</b> is the difference in minutes between the real time and your guess. <br/>
+            The difference goes around the clock: if the picture was taken at 01:00 and you guessed 23:00, you are 2 hours off, not 22.
+        </p>
+        <p>Some examples:</p>
+        <table class="examples">
+            <tr><th>Off by</th><th>Points</th></tr>
+            {% for (diff, points) in examples %}
+            <tr><td>{{ diff }}</td><td>{{ points }} ⭐</td></tr>
+            {% endfor %}
+        </table>
+        <h3>🌅 Same-day bonus</h3>
+        <p>
+            Guess before the next picture unlocks and you get <b>{{ bonus }}</b> extra points, however good your guess is. Playing every day pays off! <br/>
+            The maximum final score is <b>{{ max_total }}</b> ⭐.
+        </p>
+    </div>
+
+    <div class="faq-section">
+        <h2>👤 Accounts</h2>
+        <p>
+            You can log in with Discord, GitHub or Microsoft, or create an account with a login and a password. <br/>
+            Other players never see your account or your login: everyone plays under a random name like <i>brave-badger</i>. <br/>
+            There is no password recovery by email. If you forget your password, ask the game admin.
+        </p>
+    </div>
+
+    <div class="faq-section">
+        <h2>🎁 Do we get anything for winning?</h2>
+        <p>Maybe? Probably? I will see...</p>
+    </div>
+
+    <div class="faq-section">
+        <h2>🚀 How much Quantum computing power is required to run this site?</h2>
+        <p>
+            This is plain HTML rendered on the server, CSS <i>and a tiny bit of vanilla JavaScript</i> for the countdown.<br/>
+            No front-end framework, no bullshit. Served by a <a href="https://rust-lang.org/">rusty</a> web server built with <a href="https://github.com/tokio-rs/axum">axum</a>, with a SQLite database.<br/>
+            You can find all the source code for this webapp <a href="https://github.com/Coko7/advent-of-time">here</a>. It's MIT-licensed.<br/>
+            Last year's edition ran on a home-made <s><i>and insecure</i></s> HTTP server, <a href="https://github.com/RTFW-rs/rtfw-http-rs">RTFW-http-rs</a>. It retired with honors.<br/>
+            The reverse-proxy is <a href="https://traefik.io/traefik">Traefik</a>.
+        </p>
+    </div>
+
+    <div class="faq-section">
+        <h2>💀 Can I crash this site?</h2>
+        <p>
+            Harder than last year, but please <b>DO NOT</b> try to take down this instance. <br/>
+            I can't guarantee I will get the site back up right away and it might ruin the experience for other players.<br/>
+            Found a bug or a security problem? Tell me! And if you want to experiment, self-host it yourself. It's all <a href="https://github.com/Coko7/advent-of-time">open-source</a>, baby.
+        </p>
+    </div>
+
+    <div class="faq-section">
+        <h2>✨ Credits</h2>
+        <p>
+            This year's pictures were taken by me, with my phone, all around Europe. <br/>
+            Thanks again to the friend who provided last year's pictures of Sweden!
+        </p>
+        <p>
+            This game is heavily inspired by the <a href="https://adventofcode.com/">Advent of Code</a> in terms of UI and UX. <br/>
+            If you are a programmer, I highly recommend you to check it out, it's a great way to challenge yourself!
+        </p>
+    </div>
+</main>

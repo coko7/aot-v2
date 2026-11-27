@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+
+{% block title %}AOT | {{ t.get("profile.title") }}{% endblock %}
+{% block head %}<link rel="stylesheet" href="/static/css/profile.css">{% endblock %}
+
+{% block content %}
+<header>
+    <h1>{{ t.get("profile.title") }}</h1>
+</header>
+
+<div class="center">
+    <article id="profile">
+        <p id="username"><span>{{ t.get("profile.username") }}:</span> {{ name }}</p>
+        <p id="account"><span>{{ t.get("profile.account") }}:</span> {{ account }}</p>
+    </article>
+
+    <p><a href="/about#faq-point-system">&#xF105; {{ t.get("check_point_system") }} &#xF104;</a></p>
+
+    <table>
+        <tr>
+            <th>{{ t.get("profile.day") }}</th>
+            <th>{{ t.get("profile.real_time") }}</th>
+            <th>{{ t.get("profile.guess") }}</th>
+            <th>{{ t.get("profile.points") }}</th>
+        </tr>
+        {% for r in rows %}
+        <tr>
+            <td><a href="/day/{{ r.day }}">&#xF292; {{ r.day }}</a></td>
+            <td>{% if let Some(answer) = r.answer %}{{ answer }}{% else %}&#xF023;{% endif %}</td>
+            {% if let Some(guess) = r.guess %}
+            <td>{{ guess }}</td>
+            <td>{{ r.base }}{% if r.bonus > 0 %} + {{ r.bonus }}{% endif %} ⭐</td>
+            {% else %}
+            <td>-</td>
+            <td>0 ⚫</td>
+            {% endif %}
+        </tr>
+        {% endfor %}
+    </table>
+    <p>{{ t.get("profile.score") }}: {{ total }} ⭐</p>
+</div>
+{% endblock %}

@@ -1,0 +1,106 @@
+<header>
+    <h1>À Propos</h1>
+</header>
+
+<main>
+    <div class="faq-section">
+        <h2>📷 Le Jeu</h2>
+        <p>
+            Le jeu <b>Advent of Time</b> <i>« Devine l'heure qu'il est en Europe »</i> se déroule du 1er au 25 décembre. <br/>
+            Chaque jour, une nouvelle photo est débloquée. Chaque photo montre un endroit quelque part en Europe. <br/>
+            Le but est de deviner l'heure exacte à laquelle la photo a été prise (HH:mm). <br/>
+            Plus ta réponse est proche de l'heure réelle, plus tu gagnes de points.
+        </p>
+    </div>
+
+    <div class="faq-section">
+        <h2>🖼️ Les photos</h2>
+        <p>
+            La photo du jour est toujours débloquée à 6h00 (CET / UTC+1). <br/>
+            Ce sont de vraies photos prises un peu partout en Europe. <br/>
+            Des indices sur la date et le lieu peuvent être affichés sous chaque photo.
+        </p>
+    </div>
+
+    <div class="faq-section">
+        <h2>🤔 Deviner l'heure</h2>
+        <p>
+            Pour répondre, choisis une heure (HH:mm) dans le champ sous la photo. <br/>
+            L'heure à deviner est <b>l'heure locale de l'endroit où la photo a été prise</b>. Aucune conversion de fuseau horaire : une photo prise à 14h30 à Lisbonne, c'est 14:30, une photo prise à 14h30 à Helsinki aussi. <br/>
+            Une fois ta réponse envoyée, impossible de revenir en arrière : elle est verrouillée pour toujours, alors réfléchis bien avant de valider. <br/>
+            Tu as raté un jour ? Tu peux encore deviner toutes les photos débloquées jusqu'à la fin du jeu. <br/>
+            Pour en savoir plus sur l'attribution des points, jette un coup d'œil au <a href="#faq-point-system">💯 Calcul du score</a>.
+        </p>
+    </div>
+
+    <div class="faq-section" id="faq-point-system">
+        <h2>💯 Calcul du score</h2>
+        <p>Les points dépendent de l'écart entre ta réponse et l'heure réelle de la photo :</p>
+        <math display="block">
+            <mtext>points</mtext><mo>=</mo><mn>{{ max_points }}</mn><mo>×</mo>
+            <msup><mi>e</mi><mrow><mo>−</mo><mfrac><mtext>écart</mtext><mn>{{ tau }}</mn></mfrac></mrow></msup>
+        </math>
+        <p>
+            Où <b>écart</b> est la différence en minutes entre l'heure réelle et ta réponse. <br/>
+            L'écart fait le tour de l'horloge : si la photo a été prise à 01:00 et que tu as répondu 23:00, l'écart est de 2 heures, pas 22.
+        </p>
+        <p>Quelques exemples :</p>
+        <table class="examples">
+            <tr><th>Écart</th><th>Points</th></tr>
+            {% for (diff, points) in examples %}
+            <tr><td>{{ diff }}</td><td>{{ points }} ⭐</td></tr>
+            {% endfor %}
+        </table>
+        <h3>🌅 Bonus du jour</h3>
+        <p>
+            Réponds avant que la photo suivante ne soit débloquée et tu gagnes <b>{{ bonus }}</b> points en plus, quelle que soit la qualité de ta réponse. Jouer tous les jours, ça paie ! <br/>
+            Le score maximal est de <b>{{ max_total }}</b> ⭐.
+        </p>
+    </div>
+
+    <div class="faq-section">
+        <h2>👤 Comptes</h2>
+        <p>
+            Tu peux te connecter avec Discord, GitHub ou Microsoft, ou créer un compte avec un identifiant et un mot de passe. <br/>
+            Les autres joueurs ne voient jamais ton compte ni ton identifiant : tout le monde joue sous un pseudonyme aléatoire comme <i>brave-badger</i>. <br/>
+            Il n'y a pas de récupération de mot de passe par e-mail. En cas d'oubli, demande à l'admin du jeu.
+        </p>
+    </div>
+
+    <div class="faq-section">
+        <h2>🎁 Qu'y a-t-il à gagner ?</h2>
+        <p>Peut-être ? Sûrement ? On verra...</p>
+    </div>
+
+    <div class="faq-section">
+        <h2>🚀 Faut combien d'ordinateurs quantiques pour faire tourner ce site ?</h2>
+        <p>
+            Du simple HTML généré côté serveur, du CSS <i>et un tout petit peu de JavaScript</i> pour le compte à rebours.<br/>
+            Pas de framework front, pas de chichis. Servi par un serveur web <a href="https://rust-lang.org/">rouillé</a> construit avec <a href="https://github.com/tokio-rs/axum">axum</a>, avec une base SQLite.<br/>
+            Tout le code source est disponible <a href="https://github.com/Coko7/advent-of-time">ici</a>, sous licence MIT.<br/>
+            L'édition de l'an dernier tournait sur un serveur HTTP fait maison <s><i>et pas sécurisé</i></s>, <a href="https://github.com/RTFW-rs/rtfw-http-rs">RTFW-http-rs</a>. Il a pris une retraite bien méritée.<br/>
+            Le reverse-proxy est <a href="https://traefik.io/traefik">Traefik</a>.
+        </p>
+    </div>
+
+    <div class="faq-section">
+        <h2>💀 Est-ce qu'on peut faire planter le site ?</h2>
+        <p>
+            Moins facilement que l'an dernier, mais merci de <b>NE PAS</b> essayer de faire tomber cette instance. <br/>
+            Je ne peux pas garantir de remettre le site en ligne rapidement, et ça gâcherait le jeu pour les autres.<br/>
+            Tu as trouvé un bug ou une faille ? Dis-le moi ! Et si tu veux expérimenter, héberge-le toi-même. Tout est <a href="https://github.com/Coko7/advent-of-time">open-source</a>.
+        </p>
+    </div>
+
+    <div class="faq-section">
+        <h2>✨ Remerciements</h2>
+        <p>
+            Les photos de cette année ont été prises par moi, avec mon téléphone, un peu partout en Europe. <br/>
+            Merci encore à l'ami qui a fourni les photos de Suède l'an dernier !
+        </p>
+        <p>
+            Ce jeu s'inspire largement de l'<a href="https://adventofcode.com/">Advent of Code</a> pour l'interface et l'expérience. <br/>
+            Si tu es développeur, je te le recommande vivement, c'est un excellent moyen de te challenger !
+        </p>
+    </div>
+</main>
