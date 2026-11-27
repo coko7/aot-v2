@@ -53,8 +53,8 @@ pub static EDITIONS: LazyLock<Vec<Edition>> = LazyLock::new(|| {
             starts_at: utc(2026, 12, 1, 5),
             ends_at: utc(2026, 12, 25, 23),
             max_points: 200.0,
-            // TODO: calibrate tau on the 2025 guesses so the median error scores ~100 (87 ≈ median of 1h).
-            formula: Formula::Exp { tau: 87.0 },
+            // Calibrated on the 2025 guesses: the median error was 82 min, which scores ~100 with tau 120.
+            formula: Formula::Exp { tau: 120.0 },
             wraparound: true,
             same_day_bonus: 20,
         },
@@ -218,7 +218,8 @@ mod tests {
         let e = e2026();
         let late = e.ends_at;
         assert_eq!(e.score(1, 600, 600, late).base, 200);
-        assert_eq!(e.score(1, 600, 660, late).base, 100); // 1h off with tau 87 ≈ half
+        assert_eq!(e.score(1, 600, 660, late).base, 121); // 1h off
+        assert_eq!(e.score(1, 600, 682, late).base, 100); // 2025 median error (82 min) scores ~half
         assert_eq!(e.score(1, 60, 23 * 60, late), e.score(1, 600, 720, late)); // 2h either way
         assert!(e.score(1, 0, 720, late).base <= 1);
     }

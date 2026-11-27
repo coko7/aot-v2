@@ -115,20 +115,16 @@ async fn full_guess_flow() {
     let reply = post(&app, "/day/1/guess", Some(&cookie), "guess=11%3A00").await;
     assert_eq!(reply.location(), "/day/1?guessed=1");
 
-    // 1h off -> 100 points, plus the same-day bonus
+    // 1h off -> 121 points, plus the 20-point same-day bonus
     let page = get(&app, "/day/1?guessed=1", Some(&cookie)).await;
     assert!(page.body.contains("10:00"), "answer revealed after guessing");
-    assert!(page.body.contains("120 points"), "{}", page.body);
+    assert!(page.body.contains("141 points"), "{}", page.body);
 
     let reply = post(&app, "/day/1/guess", Some(&cookie), "guess=10%3A00").await;
     assert_eq!(reply.location(), "/day/1?error=already_guessed");
 
     let board = get(&app, "/leaderboard", None).await;
-    assert!(
-        board.body.contains("120 &#xF274;") || board.body.contains("120"),
-        "{}",
-        board.body
-    );
+    assert!(board.body.contains("141 &#xF005;"), "{}", board.body);
     let me = get(&app, "/me", Some(&cookie)).await;
     assert!(me.body.contains("11:00") && me.body.contains("alice"));
 
