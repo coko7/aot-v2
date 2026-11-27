@@ -1,0 +1,30 @@
+# Release notes for players, shown at /changelog. Newest release first.
+#
+# A change players can see adds a release here AND bumps `version` in Cargo.toml, in the same PR:
+# minor for features (2.1.0), patch for fixes (2.0.1). Internal changes get neither.
+# Once the PR is merged, CI tags the commit `v<version>`.
+#
+# `date` is the day players get it. Write what changed for them, not how it was built.
+# `en` is required. A missing language shows the English notes.
+
+[[release]]
+version = "2.0.0"
+date = 2026-12-01
+en = [
+    "European edition: this year's pictures come from all over Europe.",
+    "New scoring: points go down smoothly the further off you are, and the clock wraps around midnight (23:50 is 20 minutes away from 00:10).",
+    "Same-day bonus: +20 points if you guess before the next picture unlocks.",
+    "You can sign up with a login name and a password. Discord, GitHub and Microsoft still work.",
+    "New players get a random animal name, like brave-badger.",
+    "Players from 2025 keep their account and their name.",
+    "The whole site was rebuilt from scratch on sturdier foundations.",
+]
+fr = [
+    "Édition européenne : les photos de cette année viennent de toute l'Europe.",
+    "Nouveau calcul des points : ils baissent progressivement avec ton écart, et l'horloge fait le tour de minuit (23:50 est à 20 minutes de 00:10).",
+    "Bonus du jour : +20 points si tu devines avant que la photo suivante se débloque.",
+    "Tu peux t'inscrire avec un identifiant et un mot de passe. Discord, GitHub et Microsoft marchent toujours.",
+    "Les nouveaux joueurs reçoivent un nom d'animal au hasard, comme brave-badger.",
+    "Les joueurs de 2025 gardent leur compte et leur nom.",
+    "Tout le site a été reconstruit de zéro, sur des bases plus solides.",
+]

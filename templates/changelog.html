@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+
+{% block title %}AOT | {{ t.get("changelog.title") }}{% endblock %}
+{% block head %}<link rel="stylesheet" href="/static/css/about.css">{% endblock %}
+{% block body_attrs %}{% endblock %}
+
+{% block content %}
+<header>
+    <h1>{{ t.get("changelog.title") }}</h1>
+</header>
+
+<main>
+    {% for r in releases %}
+    <div class="faq-section" id="v{{ r.version }}">
+        <h2>v{{ r.version }} <small class="release-date">{{ r.date }}</small></h2>
+        <ul>
+            {% for note in r.notes(t.lang) %}
+            <li>{{ note }}</li>
+            {% endfor %}
+        </ul>
+    </div>
+    {% endfor %}
+</main>
+{% endblock %}
+
+{% block home %}
+<div id="go-home">
+    <a id="link-go-home" href="/">/home &#xF015;</a>
+</div>
+{% endblock %}

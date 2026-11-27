@@ -11,6 +11,7 @@ use sqlx::SqlitePool;
 use std::collections::HashMap;
 
 use super::{AppResult, AppState, Ctx, render};
+use crate::changelog::{self, Release};
 use crate::db::{self, Picture};
 use crate::game::{self, Edition, Formula, Phase};
 use crate::i18n::Tr;
@@ -447,6 +448,22 @@ pub async fn about(ctx: Ctx) -> AppResult {
         bonus: edition.same_day_bonus,
         max_total: edition.max_total(),
         examples,
+    })
+}
+
+// ---------- changelog ----------
+
+#[derive(Template)]
+#[template(path = "changelog.html")]
+struct ChangelogPage {
+    t: Tr,
+    releases: &'static [Release],
+}
+
+pub async fn changelog(ctx: Ctx) -> AppResult {
+    render(ChangelogPage {
+        t: ctx.t,
+        releases: &changelog::RELEASES,
     })
 }
 

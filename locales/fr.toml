@@ -81,6 +81,10 @@ text_max_score = "Chaque photo peut rapporter un maximum de <b>{max}</b> ⭐ plu
 show_hidden_players = "Afficher tous les joueurs"
 hide_hidden_players = "Masquer les joueurs cachés"
 
+[changelog]
+title = "Quoi de neuf ?"
+whats_new = "quoi de neuf"
+
 [error]
 not_found_title = "Perdu ???"
 title = "Oups"
