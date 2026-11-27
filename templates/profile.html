@@ -14,6 +14,16 @@
         <p id="account"><span>{{ t.get("profile.account") }}:</span> {{ account }}</p>
     </article>
 
+    {% if let Some(notice) = notice %}<p class="notice">{{ notice }}</p>{% endif %}
+    {% if let Some(error) = error %}<p class="error">{{ error }}</p>{% endif %}
+
+    <form class="auth-form" id="rename" method="post" action="/me/name">
+        <label for="name">{{ t.get("profile.new_name") }}</label>
+        <input id="name" name="name" type="text" value="{{ name }}" required minlength="3" maxlength="24"
+               pattern="[A-Za-z0-9_\-]+" title="{{ t.get("profile.name_rules") }}" autocomplete="off">
+        <button type="submit">{{ t.get("profile.rename") }}</button>
+    </form>
+
     <p><a href="/about#faq-point-system">&#xF105; {{ t.get("check_point_system") }} &#xF104;</a></p>
 
     <table>

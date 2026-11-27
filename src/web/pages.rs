@@ -15,6 +15,7 @@ use crate::changelog::{self, Release};
 use crate::db::{self, Picture};
 use crate::game::{self, Edition, Formula, Phase};
 use crate::i18n::Tr;
+use crate::names;
 
 fn edition_label(t: Tr, edition: &Edition) -> &'static str {
     t.get(&format!("edition.y{}", edition.year))
@@ -361,9 +362,17 @@ struct ProfilePage {
     account: String,
     rows: Vec<ProfileRow>,
     total: u32,
+    notice: Option<&'static str>,
+    error: Option<&'static str>,
 }
 
-pub async fn profile(ctx: Ctx, State(state): State<AppState>) -> AppResult {
+#[derive(Deserialize)]
+pub struct ProfileQuery {
+    error: Option<String>,
+    renamed: Option<String>,
+}
+
+pub async fn profile(ctx: Ctx, State(state): State<AppState>, Query(query): Query<ProfileQuery>) -> AppResult {
     let Some(user) = ctx.user else {
         return Ok(Redirect::to("/login").into_response());
     };
@@ -408,13 +417,41 @@ pub async fn profile(ctx: Ctx, State(state): State<AppState>) -> AppResult {
         "microsoft" => "Microsoft",
         _ => ctx.t.get("auth.login_name"),
     };
+    let error = match query.error.as_deref() {
+        Some("invalid_name") => Some(ctx.t.get("profile.error_invalid_name")),
+        Some("name_taken") => Some(ctx.t.get("profile.error_name_taken")),
+        _ => None,
+    };
     render(ProfilePage {
         t: ctx.t,
         name: user.name,
         account: format!("{provider}: {}", user.account_name),
         rows,
         total,
+        notice: query.renamed.map(|_| ctx.t.get("profile.renamed")),
+        error,
     })
+}
+
+#[derive(Deserialize)]
+pub struct RenameForm {
+    name: String,
+}
+
+pub async fn rename(ctx: Ctx, State(state): State<AppState>, Form(form): Form<RenameForm>) -> AppResult {
+    let Some(user) = ctx.user else {
+        return Ok(Redirect::to("/login").into_response());
+    };
+    let name = form.name.trim();
+    let target = if !names::is_valid_name(name) {
+        "/me?error=invalid_name"
+    } else if !db::rename(&state.pool, user.id, name).await? {
+        "/me?error=name_taken"
+    } else {
+        tracing::info!("{} renamed to {name}", user.name);
+        "/me?renamed=1"
+    };
+    Ok(Redirect::to(target).into_response())
 }
 
 // ---------- about ----------

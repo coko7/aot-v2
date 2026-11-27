@@ -120,6 +120,7 @@ pub fn router(state: AppState, store: SqliteStore) -> Router {
         .route("/about", get(pages::about))
         .route("/changelog", get(pages::changelog))
         .route("/me", get(pages::profile))
+        .route("/me/name", post(pages::rename))
         .route("/login", get(auth::login_page).post(auth::login))
         .route("/signup", get(auth::signup_page).post(auth::signup))
         .route("/logout", post(auth::logout))
