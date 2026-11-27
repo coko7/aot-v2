@@ -29,6 +29,8 @@ enum Command {
     User(cli::UserCmd),
     /// Write a consistent copy of the database to PATH (must not exist yet).
     Backup { path: PathBuf },
+    /// Import players, pictures and guesses of a past edition from the v1 JSON files.
+    ImportV1(cli::ImportV1),
 }
 
 #[tokio::main]
@@ -46,6 +48,7 @@ async fn main() -> anyhow::Result<()> {
         Command::Serve => web::serve(config, pool).await,
         Command::Picture(cmd) => cli::picture(cmd, &config, &pool).await,
         Command::User(cmd) => cli::user(cmd, &pool).await,
+        Command::ImportV1(args) => cli::import_v1(args, &config, &pool).await,
         Command::Backup { path } => {
             if let Some(parent) = path.parent() {
                 std::fs::create_dir_all(parent)?;
