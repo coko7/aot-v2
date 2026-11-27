@@ -53,3 +53,9 @@ table.examples th {
 table.examples th {
     color: var(--sub-header-color);
 }
+
+.release-date {
+    color: var(--text-color);
+    font-size: 0.6em;
+    margin-left: 0.5em;
+}

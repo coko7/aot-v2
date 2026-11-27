@@ -81,6 +81,10 @@ text_max_score = "Each picture is worth a maximum of <b>{max}</b> ⭐ plus a <b>
 show_hidden_players = "Show hidden players"
 hide_hidden_players = "Hide hidden players"
 
+[changelog]
+title = "What's new"
+whats_new = "what's new"
+
 [error]
 not_found_title = "Lost???"
 title = "Oops"

@@ -219,6 +219,7 @@ async fn static_pages_render() {
     for (uri, status) in [
         ("/", 200),
         ("/about", 200),
+        ("/changelog", 200),
         ("/login", 200),
         ("/signup", 200),
         ("/leaderboard", 200),
@@ -228,4 +229,8 @@ async fn static_pages_render() {
         assert_eq!(get(&app, uri, None).await.status.as_u16(), status, "{uri}");
     }
     assert_eq!(get(&app, "/me", None).await.location(), "/login");
+
+    let footer = format!(r#"<a href="/changelog">v{}"#, crate::changelog::VERSION);
+    assert!(get(&app, "/", None).await.body.contains(&footer));
+    assert!(get(&app, "/changelog", None).await.body.contains("European edition"));
 }

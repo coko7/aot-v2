@@ -1,3 +1,4 @@
+mod changelog;
 mod cli;
 mod config;
 mod db;
@@ -12,7 +13,7 @@ use std::path::PathBuf;
 use tracing_subscriber::EnvFilter;
 
 #[derive(Parser)]
-#[command(name = "aot", about = "Advent of Time: web server and admin commands")]
+#[command(name = "aot", version, about = "Advent of Time: web server and admin commands")]
 struct Cli {
     #[command(subcommand)]
     command: Option<Command>,

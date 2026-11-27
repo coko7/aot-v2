@@ -50,6 +50,19 @@ docker compose up -d --build
 The container joins the external Traefik network named by `TRAEFIK_NETWORK` and gets a router for `AOT_DOMAIN`
 with TLS from `TRAEFIK_CERTRESOLVER`.
 
+### Update to a new release
+
+```console
+docker compose exec aot aot backup /data/backups/pre-deploy-$(date +%F).db
+git fetch --tags && git checkout v2.1.0
+docker compose up -d --build     # the old container serves until the new image is built
+docker compose logs --tail 20 aot
+```
+
+Migrations run at startup and sessions survive the restart. To roll back, check out the previous tag and rebuild.
+If that release changed the database schema, also restore the backup: stop the container, copy it over
+`data/aot.db`, delete `aot.db-wal` and `aot.db-shm`, start again. `docker image prune` clears old images.
+
 ### OAuth redirect URIs
 
 Register these at each provider (replace the domain):
@@ -120,11 +133,21 @@ docker compose exec aot aot backup /data/backups/aot-$(date +%F).db
 Writes a consistent snapshot while the server keeps running; it lands in `./data/backups` on the host.
 From cron, add `-T` (no terminal) and escape `%`: `docker compose exec -T aot aot backup /data/backups/aot-$(date +\%F).db`.
 
+## Releases
+
+Players see the version in the footer of every page, and the release notes at `/changelog`.
+
+- A PR with a change players can see adds a release at the top of [changelog.toml](changelog.toml) **and** bumps
+  `version` in `Cargo.toml`: minor for features (2.1.0), patch for fixes (2.0.1). A test fails if the two disagree.
+- Internal changes (refactors, logs, CI) get neither.
+- Once merged, CI tags the commit `v<version>`. Deploy tags, not `main`.
+
 ## Adding a language
 
 1. Copy `locales/en.toml` to `locales/<lang>.toml` and translate it. A test fails if a key is missing.
 2. Add the file to `CATALOG_SOURCES` in [src/i18n.rs](src/i18n.rs).
 3. Add `templates/about_<lang>.html` and a branch for it in `templates/about.html`.
+4. Optionally add `<lang> = [...]` notes to the releases in `changelog.toml`. Without them, the English notes show.
 
 The language is picked from the browser's `Accept-Language` header, falling back to English.
 

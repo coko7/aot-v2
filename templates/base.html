@@ -16,6 +16,8 @@
         <a id="link-go-home" href="/">/home &#xF015;</a>
         {% endblock %}
 
+        <footer id="version"><a href="/changelog">v{{ crate::changelog::VERSION }} · {{ t.get("changelog.whats_new") }}</a></footer>
+
         {% block scripts %}{% endblock %}
     </body>
 </html>
