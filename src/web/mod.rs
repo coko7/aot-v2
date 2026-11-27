@@ -4,6 +4,7 @@ mod pages;
 mod tests;
 
 pub use auth::hash_password;
+pub use pages::standings;
 
 use askama::Template;
 use axum::Router;

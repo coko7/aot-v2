@@ -300,3 +300,91 @@ pub async fn backup(pool: &SqlitePool, path: &Path) -> sqlx::Result<()> {
         .await?;
     Ok(())
 }
+
+/// A player from a past edition, as read from the v1 JSON export.
+pub struct ImportUser {
+    pub provider: String,
+    pub subject: String,
+    pub name: String,
+    pub account_name: String,
+    pub hidden: bool,
+    /// (day, guessed minutes, guessed at)
+    pub guesses: Vec<(u32, u32, DateTime<Utc>)>,
+}
+
+/// Imports a past edition in one transaction: its pictures, its players and their guesses.
+/// A player whose identity already exists is reused and keeps their current name.
+/// Returns (players created, players reused).
+pub async fn import_edition(
+    pool: &SqlitePool,
+    edition: i32,
+    pictures: &[Picture],
+    users: &[ImportUser],
+) -> anyhow::Result<(usize, usize)> {
+    let mut tx = pool.begin().await?;
+    for p in pictures {
+        sqlx::query(
+            "INSERT INTO pictures (edition, day, file, answer_minutes, date_hint, location_hint) VALUES (?, ?, ?, ?, ?, ?)",
+        )
+        .bind(p.edition)
+        .bind(p.day)
+        .bind(&p.file)
+        .bind(p.answer_minutes)
+        .bind(&p.date_hint)
+        .bind(&p.location_hint)
+        .execute(&mut *tx)
+        .await?;
+    }
+    let (mut created, mut reused) = (0, 0);
+    for u in users {
+        let existing: Option<i64> = sqlx::query_scalar("SELECT id FROM users WHERE provider = ? AND subject = ?")
+            .bind(&u.provider)
+            .bind(&u.subject)
+            .fetch_optional(&mut *tx)
+            .await?;
+        let id = match existing {
+            Some(id) => {
+                reused += 1;
+                id
+            }
+            None => {
+                let first_guess = u.guesses.iter().map(|g| g.2).min().unwrap_or_else(Utc::now);
+                let result = sqlx::query_scalar(
+                    "INSERT INTO users (name, provider, subject, account_name, hidden, created_at)
+                     VALUES (?, ?, ?, ?, ?, ?) RETURNING id",
+                )
+                .bind(&u.name)
+                .bind(&u.provider)
+                .bind(&u.subject)
+                .bind(&u.account_name)
+                .bind(u.hidden)
+                .bind(first_guess)
+                .fetch_one(&mut *tx)
+                .await;
+                match result {
+                    Err(e) if is_unique_violation_on(&e, "users.name") => {
+                        bail!("the name {} is already used by another account", u.name)
+                    }
+                    other => {
+                        created += 1;
+                        other?
+                    }
+                }
+            }
+        };
+        for (day, minutes, at) in &u.guesses {
+            sqlx::query(
+                "INSERT INTO guesses (user_id, edition, day, guess_minutes, created_at) VALUES (?, ?, ?, ?, ?)",
+            )
+            .bind(id)
+            .bind(edition)
+            .bind(day)
+            .bind(minutes)
+            .bind(at)
+            .execute(&mut *tx)
+            .await?;
+        }
+    }
+    tx.commit().await?;
+    Ok((created, reused))
+}

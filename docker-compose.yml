@@ -8,6 +8,8 @@ services:
     volumes:
       # aot.db, pictures/ and backups/ live here. Must be writable by uid 1000.
       - ./data:/data
+      # Drop photos (and the v1 export) here for the admin commands, which run through `docker compose exec`.
+      - ./import:/import:ro
     networks:
       - traefik
     labels:

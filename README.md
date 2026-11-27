@@ -43,7 +43,7 @@ Edition dates and scoring rules are code, in [src/game.rs](src/game.rs) (`EDITIO
 
 ```console
 cp .env.example .env           # fill in domain, Traefik and OAuth values
-mkdir -p data && sudo chown 1000:1000 data
+mkdir -p data import && sudo chown 1000:1000 data
 docker compose up -d --build
 ```
 
@@ -62,22 +62,26 @@ Provider tokens are used once at login to read the user id and are never stored.
 
 ## Admin commands
 
-Every admin task is a subcommand of the same binary. On the server, prefix with `docker compose run --rm aot`
-(or `cargo run --` locally).
+Every admin task is a subcommand of the same binary. On the server, run it inside the live container with
+`docker compose exec aot aot <command>` (locally: `cargo run -- <command>`). It uses the same database and settings.
+Files the command reads go in `./import` on the server, which the container sees read-only as `/import`.
+
+Don't use `docker compose run`: the one-off container inherits the Traefik labels, and Traefik sends it part of the
+traffic while it runs.
 
 ### Pictures
 
 ```console
 # Reads the answer from EXIF DateTimeOriginal, applies the rotation, shrinks to 1600px wide,
 # writes a fresh JPEG with no metadata under a random name.
-docker compose run --rm -v ./photos:/photos:ro aot picture import /photos/PXL_20250712_143205123.jpg \
+docker compose exec aot aot picture import /import/PXL_20250712_143205123.jpg \
     --day 1 --location "Lisbon, Portugal" --date-hint "July"
 
 # No EXIF time, or the camera clock was wrong? Give the local time yourself:
-docker compose run --rm -v ./photos:/photos:ro aot picture import /photos/x.jpg --day 2 --time 14:30
+docker compose exec aot aot picture import /import/x.jpg --day 2 --time 14:30
 
-docker compose run --rm aot picture edit --day 1 --location "Somewhere in Portugal"
-docker compose run --rm aot picture list
+docker compose exec aot aot picture edit --day 1 --location "Somewhere in Portugal"
+docker compose exec aot aot picture list
 ```
 
 The import prints the EXIF time, timezone offset and GPS position (with a map link) so you can check them.
@@ -87,19 +91,34 @@ answer, is refused once players have guessed it (`picture edit --time ... --forc
 ### Users
 
 ```console
-docker compose run --rm aot user list
-docker compose run --rm aot user hide <name>        # unhide <name>
-docker compose run --rm aot user rename <name> <new-name>
-docker compose run --rm aot user reset-password <name>   # prints a new random password
+docker compose exec aot aot user list
+docker compose exec aot aot user hide <name>        # unhide <name>
+docker compose exec aot aot user rename <name> <new-name>
+docker compose exec aot aot user reset-password <name>   # prints a new random password
 ```
+
+### Import the 2025 edition (v1 data)
+
+Run once, **before the game opens**, so returning players log in to their old account and keep their name.
+Empty the token fields of `users.json` first.
+
+```console
+# with users.json, pictures.json and day-pics/ copied to ./import/v1 on the server
+docker compose exec aot aot import-v1 \
+    --users /import/v1/users.json --pictures /import/v1/pictures.json --images /import/v1/day-pics
+```
+
+Everything goes in one transaction: players, the 25 pictures (copied under random names) and all guesses.
+A player who already has a v2 account is reused, not duplicated. A second import is refused.
 
 ### Backup
 
 ```console
-docker compose run --rm aot backup /data/backups/aot-$(date +%F).db
+docker compose exec aot aot backup /data/backups/aot-$(date +%F).db
 ```
 
-Writes a consistent snapshot while the server keeps running. Schedule it with cron.
+Writes a consistent snapshot while the server keeps running; it lands in `./data/backups` on the host.
+From cron, add `-T` (no terminal) and escape `%`: `docker compose exec -T aot aot backup /data/backups/aot-$(date +\%F).db`.
 
 ## Adding a language
 
