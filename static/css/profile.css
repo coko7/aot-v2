@@ -44,3 +44,7 @@ tr:nth-child(even) {
 /* table tr>td:first-child::before { */
 /*     content: ' '; */
 /* } */
+
+form#rename {
+    margin: 1em 0;
+}

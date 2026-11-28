@@ -46,6 +46,12 @@ guess = "Heure devinée"
 real_time = "Heure réelle"
 points = "Points"
 score = "Score"
+new_name = "Changer de pseudonyme"
+rename = "Renommer"
+name_rules = "3 à 24 caractères : lettres, chiffres, _ ou -"
+renamed = "Ton pseudonyme a été changé."
+error_invalid_name = "Un pseudonyme fait 3 à 24 caractères : lettres, chiffres, _ ou -."
+error_name_taken = "Ce pseudonyme est déjà pris."
 
 [auth]
 title = "Authentification"

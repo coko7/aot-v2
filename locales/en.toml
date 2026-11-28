@@ -46,6 +46,12 @@ guess = "Guessed"
 real_time = "Actual"
 points = "Points"
 score = "Score"
+new_name = "Change your name"
+rename = "Rename"
+name_rules = "3 to 24 characters: letters, digits, _ or -"
+renamed = "Your name has been changed."
+error_invalid_name = "Names are 3 to 24 characters: letters, digits, _ or -."
+error_name_taken = "This name is already taken."
 
 [auth]
 title = "Login"

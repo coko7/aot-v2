@@ -234,3 +234,41 @@ async fn static_pages_render() {
     assert!(get(&app, "/", None).await.body.contains(&footer));
     assert!(get(&app, "/changelog", None).await.body.contains("European edition"));
 }
+
+#[tokio::test]
+async fn players_can_rename_themselves() {
+    let app = app_at(game::current().starts_at).await;
+    let alice = signup(&app, "alice").await;
+    let bob = signup(&app, "bob").await;
+    let rename = |cookie: Option<String>, form: &'static str| {
+        let app = app.clone();
+        async move {
+            post(&app, "/me/name", cookie.as_deref(), form)
+                .await
+                .location()
+                .to_owned()
+        }
+    };
+
+    assert_eq!(rename(Some(alice.clone()), "name=Alice_K").await, "/me?renamed=1");
+    let me = get(&app, "/me?renamed=1", Some(&alice)).await;
+    assert!(me.body.contains("Alice_K") && me.body.contains("Your name has been changed."));
+
+    assert_eq!(
+        rename(Some(bob.clone()), "name=alice_k").await,
+        "/me?error=name_taken",
+        "unique ignoring case"
+    );
+    assert_eq!(rename(Some(bob.clone()), "name=a+b").await, "/me?error=invalid_name");
+    assert_eq!(rename(Some(bob), "name=ab").await, "/me?error=invalid_name");
+    assert_eq!(rename(None, "name=whatever").await, "/login");
+    assert_eq!(
+        rename(Some(alice), "name=alice_k").await,
+        "/me?renamed=1",
+        "own name, other case"
+    );
+
+    // The login name is separate from the display name.
+    let login = post(&app, "/login", None, "login=alice&password=secretpass").await;
+    assert_eq!(login.status, StatusCode::SEE_OTHER);
+}

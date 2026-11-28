@@ -8,6 +8,12 @@
 # `en` is required. A missing language shows the English notes.
 
 [[release]]
+version = "2.1.0"
+date = 2026-12-01
+en = ["You can change your name from your profile page."]
+fr = ["Tu peux changer ton pseudonyme depuis ta page de profil."]
+
+[[release]]
 version = "2.0.0"
 date = 2026-12-01
 en = [
