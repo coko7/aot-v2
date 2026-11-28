@@ -6,18 +6,23 @@
 {% block content %}
 <header>
     <h1>{{ t.get("leaderboard.title") }}</h1>
+    <h2>{{ edition_label }}</h2>
 </header>
 
 <div class="center">
+    {% include "editions.html" %}
+
     <p>{{ max_score_text|safe }}</p>
 
+    {% if !archived %}
     <p><a href="/about#faq-point-system">&#xF105; {{ t.get("check_point_system") }} &#xF104;</a></p>
+    {% endif %}
 
     <p>
         {% if show_hidden %}
-        <a href="/leaderboard">{{ t.get("leaderboard.hide_hidden_players") }}</a>
+        <a href="/leaderboard?edition={{ year }}">{{ t.get("leaderboard.hide_hidden_players") }}</a>
         {% else %}
-        <a href="/leaderboard?hidden=1">{{ t.get("leaderboard.show_hidden_players") }}</a>
+        <a href="/leaderboard?edition={{ year }}&amp;hidden=1">{{ t.get("leaderboard.show_hidden_players") }}</a>
         {% endif %}
     </p>
 

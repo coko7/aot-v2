@@ -21,6 +21,33 @@ fn edition_label(t: Tr, edition: &Edition) -> &'static str {
     t.get(&format!("edition.y{}", edition.year))
 }
 
+/// `?edition=YEAR` picks an edition; without it, the current one. Unknown years give None (a 404).
+fn pick_edition(raw: Option<&str>) -> Option<&'static Edition> {
+    match raw {
+        None => Some(game::current()),
+        Some(raw) => raw.parse().ok().and_then(game::edition),
+    }
+}
+
+struct EditionLink {
+    href: String,
+    label: &'static str,
+    selected: bool,
+}
+
+/// The edition switcher on `path`, newest first.
+fn edition_links(t: Tr, path: &str, selected: &Edition) -> Vec<EditionLink> {
+    game::EDITIONS
+        .iter()
+        .rev()
+        .map(|e| EditionLink {
+            href: format!("{path}?edition={}", e.year),
+            label: edition_label(t, e),
+            selected: e.year == selected.year,
+        })
+        .collect()
+}
+
 /// Day numbers come from the URL; anything that is not a plain number is a 404.
 fn parse_day(raw: &str) -> Option<u32> {
     raw.parse().ok()
@@ -310,6 +337,10 @@ struct LeaderboardRow {
 #[template(path = "leaderboard.html")]
 struct LeaderboardPage {
     t: Tr,
+    year: i32,
+    edition_label: &'static str,
+    editions: Vec<EditionLink>,
+    archived: bool,
     max_score_text: String,
     rows: Vec<LeaderboardRow>,
     show_hidden: bool,
@@ -318,10 +349,13 @@ struct LeaderboardPage {
 #[derive(Deserialize)]
 pub struct LeaderboardQuery {
     hidden: Option<String>,
+    edition: Option<String>,
 }
 
 pub async fn leaderboard(ctx: Ctx, State(state): State<AppState>, Query(query): Query<LeaderboardQuery>) -> AppResult {
-    let edition = game::current();
+    let Some(edition) = pick_edition(query.edition.as_deref()) else {
+        return Ok(not_found_page(ctx.t));
+    };
     let show_hidden = query.hidden.is_some();
     let rows = standings(&state.pool, edition)
         .await?
@@ -330,14 +364,23 @@ pub async fn leaderboard(ctx: Ctx, State(state): State<AppState>, Query(query): 
         .enumerate()
         .map(|(i, standing)| LeaderboardRow { rank: i + 1, standing })
         .collect();
+    let max_score_key = if edition.same_day_bonus > 0 {
+        "leaderboard.text_max_score"
+    } else {
+        "leaderboard.text_max_score_no_bonus"
+    };
     let max_score_text = ctx
         .t
-        .get("leaderboard.text_max_score")
+        .get(max_score_key)
         .replace("{max}", &(edition.max_points as u32).to_string())
         .replace("{bonus}", &edition.same_day_bonus.to_string())
         .replace("{total}", &edition.max_total().to_string());
     render(LeaderboardPage {
         t: ctx.t,
+        year: edition.year,
+        edition_label: edition_label(ctx.t, edition),
+        editions: edition_links(ctx.t, "/leaderboard", edition),
+        archived: edition.year != game::current().year,
         max_score_text,
         rows,
         show_hidden,
@@ -358,6 +401,9 @@ struct ProfileRow {
 #[template(path = "profile.html")]
 struct ProfilePage {
     t: Tr,
+    edition_label: &'static str,
+    editions: Vec<EditionLink>,
+    archived: bool,
     name: String,
     account: String,
     rows: Vec<ProfileRow>,
@@ -370,13 +416,16 @@ struct ProfilePage {
 pub struct ProfileQuery {
     error: Option<String>,
     renamed: Option<String>,
+    edition: Option<String>,
 }
 
 pub async fn profile(ctx: Ctx, State(state): State<AppState>, Query(query): Query<ProfileQuery>) -> AppResult {
     let Some(user) = ctx.user else {
         return Ok(Redirect::to("/login").into_response());
     };
-    let edition = game::current();
+    let Some(edition) = pick_edition(query.edition.as_deref()) else {
+        return Ok(not_found_page(ctx.t));
+    };
     let now = state.clock.now();
     let over = edition.phase(now) == Phase::Over;
     let pictures: HashMap<u32, Picture> = db::pictures(&state.pool, edition.year)
@@ -424,6 +473,9 @@ pub async fn profile(ctx: Ctx, State(state): State<AppState>, Query(query): Quer
     };
     render(ProfilePage {
         t: ctx.t,
+        edition_label: edition_label(ctx.t, edition),
+        editions: edition_links(ctx.t, "/me", edition),
+        archived: edition.year != game::current().year,
         name: user.name,
         account: format!("{provider}: {}", user.account_name),
         rows,

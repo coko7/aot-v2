@@ -1,0 +1,5 @@
+{% if editions.len() > 1 %}
+<p class="editions">
+    {% for e in editions %}{% if !loop.first %} · {% endif %}{% if e.selected %}<b>{{ e.label }}</b>{% else %}<a href="{{ e.href }}">{{ e.label }}</a>{% endif %}{% endfor %}
+</p>
+{% endif %}

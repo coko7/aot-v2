@@ -8,6 +8,12 @@
 # `en` is required. A missing language shows the English notes.
 
 [[release]]
+version = "2.2.0"
+date = 2026-12-01
+en = ["Last year's game is archived: switch to the Sweden 2025 edition on the leaderboard or on your profile to see the final ranking and your guesses."]
+fr = ["Le jeu de l'an dernier est archivé : passe à l'édition Stockholm 2025 sur le classement ou sur ton profil pour revoir le classement final et tes réponses."]
+
+[[release]]
 version = "2.1.0"
 date = 2026-12-01
 en = ["You can change your name from your profile page."]
