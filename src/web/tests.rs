@@ -95,7 +95,7 @@ async fn signup(app: &Router, login: &str) -> String {
         app,
         "/signup",
         None,
-        &format!("login={login}&password=secretpass&password_confirm=secretpass"),
+        &format!("email={login}@example.com&password=secretpass&password_confirm=secretpass"),
     )
     .await;
     assert_eq!(reply.status, StatusCode::SEE_OTHER, "{}", reply.body);
@@ -132,8 +132,9 @@ async fn full_guess_flow() {
 
     let board = get(&app, "/leaderboard", None).await;
     assert!(board.body.contains("141 &#xF005;"), "{}", board.body);
+    assert!(!board.body.contains("@example.com"), "emails stay private");
     let me = get(&app, "/me", Some(&cookie)).await;
-    assert!(me.body.contains("11:00") && me.body.contains("alice"));
+    assert!(me.body.contains("11:00") && me.body.contains("alice@example.com"));
 
     let reply = post(&app, "/day/1/guess", None, "guess=10%3A00").await;
     assert_eq!(reply.location(), "/login", "anonymous guess goes to login");
@@ -191,7 +192,7 @@ async fn auth_rules() {
         "POST",
         "/signup",
         None,
-        Some("login=x&password=y&password_confirm=y"),
+        Some("email=x@example.com&password=y&password_confirm=y"),
         "https://evil.example",
     )
     .await;
@@ -202,19 +203,27 @@ async fn auth_rules() {
         &app,
         "/signup",
         None,
-        "login=BOB&password=secretpass&password_confirm=secretpass",
+        "email=BOB@Example.com&password=secretpass&password_confirm=secretpass",
     )
     .await;
-    assert!(taken.body.contains("already taken"), "logins are case-insensitive");
-    let wrong = post(&app, "/login", None, "login=bob&password=nopenopenope").await;
-    assert!(wrong.body.contains("Wrong login or password"));
-    let ok = post(&app, "/login", None, "login=bob&password=secretpass").await;
+    assert!(taken.body.contains("already exists"), "emails are case-insensitive");
+    let wrong = post(&app, "/login", None, "email=bob@example.com&password=nopenopenope").await;
+    assert!(wrong.body.contains("Wrong email or password"));
+    let ok = post(&app, "/login", None, "email=%20Bob@EXAMPLE.com&password=secretpass").await;
     assert_eq!(ok.status, StatusCode::SEE_OTHER);
+    let invalid = post(
+        &app,
+        "/signup",
+        None,
+        "email=carol&password=secretpass&password_confirm=secretpass",
+    )
+    .await;
+    assert!(invalid.body.contains("valid email"));
     let short = post(
         &app,
         "/signup",
         None,
-        "login=carol&password=short&password_confirm=short",
+        "email=carol@example.com&password=short&password_confirm=short",
     )
     .await;
     assert!(short.body.contains("8 to 128"));
@@ -275,8 +284,8 @@ async fn players_can_rename_themselves() {
         "own name, other case"
     );
 
-    // The login name is separate from the display name.
-    let login = post(&app, "/login", None, "login=alice&password=secretpass").await;
+    // The email is separate from the display name.
+    let login = post(&app, "/login", None, "email=alice@example.com&password=secretpass").await;
     assert_eq!(login.status, StatusCode::SEE_OTHER);
 }
 

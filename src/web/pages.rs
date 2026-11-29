@@ -464,7 +464,7 @@ pub async fn profile(ctx: Ctx, State(state): State<AppState>, Query(query): Quer
         "discord" => "Discord",
         "github" => "GitHub",
         "microsoft" => "Microsoft",
-        _ => ctx.t.get("auth.login_name"),
+        _ => ctx.t.get("auth.email"),
     };
     let error = match query.error.as_deref() {
         Some("invalid_name") => Some(ctx.t.get("profile.error_invalid_name")),

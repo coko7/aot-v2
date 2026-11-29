@@ -14,8 +14,8 @@
 
     <form class="auth-form" method="post" action="/signup">
         <p>
-            <label for="login">{{ t.get("auth.login_name") }}</label>
-            <input id="login" name="login" value="{{ login }}" autocomplete="username" minlength="3" maxlength="32" pattern="[A-Za-z0-9._\-]+" required>
+            <label for="email">{{ t.get("auth.email") }}</label>
+            <input id="email" name="email" type="email" value="{{ email }}" autocomplete="username" maxlength="254" required>
         </p>
         <p>
             <label for="password">{{ t.get("auth.password") }}</label>

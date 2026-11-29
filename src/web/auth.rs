@@ -41,8 +41,22 @@ async fn verify_password(password: String, hash: String) -> anyhow::Result<bool>
     .await?
 }
 
-fn is_valid_login(login: &str) -> bool {
-    (3..=32).contains(&login.len()) && login.bytes().all(|b| b.is_ascii_alphanumeric() || b"._-".contains(&b))
+/// Well-formed is all we can check without sending an email: one '@', a dotted domain, no spaces.
+fn is_valid_email(email: &str) -> bool {
+    let Some((local, domain)) = email.split_once('@') else {
+        return false;
+    };
+    email.len() <= 254
+        && !local.is_empty()
+        && !domain.contains('@')
+        && domain.split('.').count() >= 2
+        && domain.split('.').all(|label| !label.is_empty())
+        && !email.chars().any(|c| c.is_whitespace() || c.is_control())
+}
+
+/// Emails are compared and stored lowercase.
+fn normalize_email(raw: &str) -> String {
+    raw.trim().to_lowercase()
 }
 
 /// Traefik appends the real client address as the last X-Forwarded-For entry.
@@ -68,12 +82,12 @@ struct ProviderLink {
 struct LoginPage {
     t: Tr,
     providers: Vec<ProviderLink>,
-    login: String,
+    email: String,
     error: Option<&'static str>,
 }
 
 impl LoginPage {
-    fn new(t: Tr, config: &Config, login: String, error: Option<&'static str>) -> Self {
+    fn new(t: Tr, config: &Config, email: String, error: Option<&'static str>) -> Self {
         let providers = Provider::ALL
             .into_iter()
             .filter(|p| p.creds(config).is_some())
@@ -86,7 +100,7 @@ impl LoginPage {
         Self {
             t,
             providers,
-            login,
+            email,
             error,
         }
     }
@@ -101,7 +115,7 @@ pub async fn login_page(ctx: Ctx, State(state): State<AppState>) -> AppResult {
 
 #[derive(Deserialize)]
 pub struct LoginForm {
-    login: String,
+    email: String,
     password: String,
 }
 
@@ -112,21 +126,17 @@ pub async fn login(
     Form(form): Form<LoginForm>,
 ) -> AppResult {
     let t = ctx.t;
-    let login = form.login.trim().to_owned();
-    let fail = |key: &str| render(LoginPage::new(t, &state.config, login.clone(), Some(t.get(key))));
+    let email = normalize_email(&form.email);
+    let fail = |key: &str| render(LoginPage::new(t, &state.config, email.clone(), Some(t.get(key))));
 
     let window = Duration::from_secs(15 * 60);
     let ip_ok = state
         .limiter
         .allow(&format!("login-ip:{}", client_ip(&headers)), 30, window);
-    if !ip_ok
-        || !state
-            .limiter
-            .allow(&format!("login:{}", login.to_lowercase()), 10, window)
-    {
+    if !ip_ok || !state.limiter.allow(&format!("login:{email}"), 10, window) {
         return fail("auth.error_rate_limited");
     }
-    let Some((user_id, hash)) = db::password_user(&state.pool, &login).await? else {
+    let Some((user_id, hash)) = db::password_user(&state.pool, &email).await? else {
         return fail("auth.error_invalid");
     };
     if !verify_password(form.password, hash).await? {
@@ -140,7 +150,7 @@ pub async fn login(
 #[template(path = "signup.html")]
 struct SignupPage {
     t: Tr,
-    login: String,
+    email: String,
     error: Option<&'static str>,
 }
 
@@ -150,14 +160,14 @@ pub async fn signup_page(ctx: Ctx) -> AppResult {
     }
     render(SignupPage {
         t: ctx.t,
-        login: String::new(),
+        email: String::new(),
         error: None,
     })
 }
 
 #[derive(Deserialize)]
 pub struct SignupForm {
-    login: String,
+    email: String,
     password: String,
     password_confirm: String,
 }
@@ -169,11 +179,11 @@ pub async fn signup(
     Form(form): Form<SignupForm>,
 ) -> AppResult {
     let t = ctx.t;
-    let login = form.login.trim().to_owned();
+    let email = normalize_email(&form.email);
     let fail = |key: &str| {
         render(SignupPage {
             t,
-            login: login.clone(),
+            email: email.clone(),
             error: Some(t.get(key)),
         })
     };
@@ -185,8 +195,8 @@ pub async fn signup(
     ) {
         return fail("auth.error_rate_limited");
     }
-    if !is_valid_login(&login) {
-        return fail("auth.error_login_format");
+    if !is_valid_email(&email) {
+        return fail("auth.error_email_format");
     }
     if !(8..=128).contains(&form.password.chars().count()) {
         return fail("auth.error_password_length");
@@ -194,12 +204,12 @@ pub async fn signup(
     if form.password != form.password_confirm {
         return fail("auth.error_password_mismatch");
     }
-    if db::user_by_identity(&state.pool, "password", &login).await?.is_some() {
-        return fail("auth.error_login_taken");
+    if db::user_by_identity(&state.pool, "password", &email).await?.is_some() {
+        return fail("auth.error_email_taken");
     }
     let hash = hash_password(form.password).await?;
-    let user = db::create_user(&state.pool, "password", &login, &login, Some(&hash)).await?;
-    tracing::info!("new password user {} ({login})", user.name);
+    let user = db::create_user(&state.pool, "password", &email, &email, Some(&hash)).await?;
+    tracing::info!("new password user {}", user.name);
     ctx.log_in(user.id).await?;
     Ok(Redirect::to("/").into_response())
 }
@@ -435,14 +445,17 @@ mod tests {
     use super::*;
 
     #[test]
-    fn login_rules() {
-        assert!(is_valid_login("bob") && is_valid_login("alice.smith_42-x"));
-        assert!(
-            !is_valid_login("ab")
-                && !is_valid_login("bob smith")
-                && !is_valid_login("bób")
-                && !is_valid_login(&"a".repeat(33))
-        );
+    fn email_format() {
+        for ok in ["a@b.co", "first.last+aot@example.org", "x@sub.domain.eu"] {
+            assert!(is_valid_email(ok), "{ok}");
+        }
+        for bad in [
+            "", "alice", "@b.co", "a@b", "a@b.", "a@.co", "a@@b.co", "a b@c.de", "a@b..co",
+        ] {
+            assert!(!is_valid_email(bad), "{bad}");
+        }
+        assert!(!is_valid_email(&format!("{}@example.com", "a".repeat(250))));
+        assert_eq!(normalize_email("  Alice@Example.COM "), "alice@example.com");
     }
 
     #[test]
