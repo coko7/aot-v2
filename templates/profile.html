@@ -12,7 +12,7 @@
 <div class="center">
     <article id="profile">
         <p id="username"><span>{{ t.get("profile.username") }}:</span> {{ name }}</p>
-        <p id="account"><span>{{ t.get("profile.account") }}:</span> {{ account }}</p>
+        <p id="account"><span>{{ account_label }}:</span> {{ account }}</p>
     </article>
 
     {% if let Some(notice) = notice %}<p class="notice">{{ notice }}</p>{% endif %}

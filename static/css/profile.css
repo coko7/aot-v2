@@ -22,8 +22,6 @@ article#profile span {
     color: var(--sub-header-color)
 }
 
-#username>span,
-#account>span {}
 
 td,
 th {

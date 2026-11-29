@@ -405,6 +405,8 @@ struct ProfilePage {
     editions: Vec<EditionLink>,
     archived: bool,
     name: String,
+    /// How the player logs in: "Email", "Discord", … and their address or handle there.
+    account_label: &'static str,
     account: String,
     rows: Vec<ProfileRow>,
     total: u32,
@@ -477,7 +479,8 @@ pub async fn profile(ctx: Ctx, State(state): State<AppState>, Query(query): Quer
         editions: edition_links(ctx.t, "/me", edition),
         archived: edition.year != game::current().year,
         name: user.name,
-        account: format!("{provider}: {}", user.account_name),
+        account_label: provider,
+        account: user.account_name,
         rows,
         total,
         notice: query.renamed.map(|_| ctx.t.get("profile.renamed")),

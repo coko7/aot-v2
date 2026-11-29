@@ -40,7 +40,6 @@ error_closed = "Guesses are closed for this picture."
 [profile]
 title = "Profile"
 username = "Username"
-account = "Account"
 day = "Day"
 guess = "Guessed"
 real_time = "Actual"
