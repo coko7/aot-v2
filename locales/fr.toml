@@ -40,7 +40,6 @@ error_closed = "Les réponses sont closes pour cette photo."
 [profile]
 title = "Profil"
 username = "Pseudonyme"
-account = "Compte"
 day = "Jour"
 guess = "Heure devinée"
 real_time = "Heure réelle"

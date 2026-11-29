@@ -134,7 +134,7 @@ async fn full_guess_flow() {
     assert!(board.body.contains("141 &#xF005;"), "{}", board.body);
     assert!(!board.body.contains("@example.com"), "emails stay private");
     let me = get(&app, "/me", Some(&cookie)).await;
-    assert!(me.body.contains("11:00") && me.body.contains("alice@example.com"));
+    assert!(me.body.contains("11:00") && me.body.contains("Email:</span> alice@example.com"));
 
     let reply = post(&app, "/day/1/guess", None, "guess=10%3A00").await;
     assert_eq!(reply.location(), "/login", "anonymous guess goes to login");
