@@ -1,3 +1,5 @@
 /target
 /data
+# Original photos (EXIF time and GPS = the answers) and the v1 export, for the admin commands.
+/import
 .env

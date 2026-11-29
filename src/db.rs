@@ -271,6 +271,18 @@ pub async fn guesses(pool: &SqlitePool, edition: i32) -> sqlx::Result<Vec<Guess>
         .await
 }
 
+pub async fn user_guesses(pool: &SqlitePool, user_id: i64, edition: i32) -> sqlx::Result<Vec<Guess>> {
+    sqlx::query_as(concat!(
+        "SELECT ",
+        guess_cols!(),
+        " FROM guesses WHERE user_id = ? AND edition = ?"
+    ))
+    .bind(user_id)
+    .bind(edition)
+    .fetch_all(pool)
+    .await
+}
+
 pub async fn guess_count(pool: &SqlitePool, edition: i32, day: u32) -> sqlx::Result<i64> {
     sqlx::query_scalar("SELECT COUNT(*) FROM guesses WHERE edition = ? AND day = ?")
         .bind(edition)

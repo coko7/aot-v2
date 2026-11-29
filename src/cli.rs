@@ -474,6 +474,71 @@ mod tests {
     const PICTURES: &str = r#"[{"id": 1, "path": "day-pics/01.jpg", "original_date": "Mid-November",
                                "time_taken": "07:01", "location": "Up North"}]"#;
 
+    fn test_config(dir: &Path) -> Config {
+        Config {
+            listen: String::new(),
+            base_url: String::new(),
+            data_dir: dir.join("data"),
+            static_dir: dir.to_owned(),
+            discord: None,
+            github: None,
+            microsoft: None,
+            fake_now: None,
+        }
+    }
+
+    #[tokio::test]
+    async fn answers_are_locked_once_players_guessed() {
+        let pool = db::connect_memory().await;
+        let dir = std::env::temp_dir().join(format!("aot-picture-{:x}", rand::random::<u64>()));
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join("new.jpg"), b"not a jpeg").unwrap();
+        let config = test_config(&dir);
+        let year = game::current().year;
+        let old = Picture {
+            edition: year,
+            day: 1,
+            file: "old.jpg".into(),
+            answer_minutes: 10 * 60,
+            date_hint: String::new(),
+            location_hint: String::new(),
+        };
+        db::upsert_picture(&pool, &old).await.unwrap();
+        let player = db::create_user(&pool, "password", "a@example.com", "a@example.com", None)
+            .await
+            .unwrap();
+        db::insert_guess(&pool, player.id, year, 1, 10 * 60 + 5, Utc::now())
+            .await
+            .unwrap();
+        let answer = || async { db::picture(&pool, year, 1).await.unwrap().unwrap().answer_minutes };
+        let edit = |time: Option<&str>, force| PictureCmd::Edit {
+            day: 1,
+            time: time.map(Into::into),
+            date_hint: None,
+            location: Some("Lisbon".into()),
+            edition: None,
+            force,
+        };
+        let replace = PictureCmd::Import {
+            file: dir.join("new.jpg"),
+            day: 1,
+            time: Some("11:00".into()),
+            date_hint: String::new(),
+            location: String::new(),
+            edition: None,
+        };
+
+        let err = picture(replace, &config, &pool).await.unwrap_err();
+        assert!(err.to_string().contains("already has 1 guesses"), "{err:#}");
+        let err = picture(edit(Some("11:00"), false), &config, &pool).await.unwrap_err();
+        assert!(err.to_string().contains("already guessed"), "{err:#}");
+        assert_eq!(answer().await, 10 * 60);
+
+        picture(edit(None, false), &config, &pool).await.unwrap(); // hints stay editable
+        picture(edit(Some("11:00"), true), &config, &pool).await.unwrap();
+        assert_eq!(answer().await, 11 * 60);
+    }
+
     #[tokio::test]
     async fn imports_a_v1_export() {
         let pool = db::connect_memory().await;
@@ -482,16 +547,7 @@ mod tests {
         std::fs::write(dir.join("day-pics/01.jpg"), b"jpeg").unwrap();
         std::fs::write(dir.join("users.json"), USERS).unwrap();
         std::fs::write(dir.join("pictures.json"), PICTURES).unwrap();
-        let config = Config {
-            listen: String::new(),
-            base_url: String::new(),
-            data_dir: dir.join("data"),
-            static_dir: dir.clone(),
-            discord: None,
-            github: None,
-            microsoft: None,
-            fake_now: None,
-        };
+        let config = test_config(&dir);
         let args = || ImportV1 {
             users: dir.join("users.json"),
             pictures: dir.join("pictures.json"),

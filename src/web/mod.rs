@@ -37,6 +37,7 @@ use crate::i18n::Tr;
 
 const USER_ID_KEY: &str = "user_id";
 const LOGGED_IN_AT_KEY: &str = "logged_in_at";
+const SESSION_EXPIRY: Expiry = Expiry::OnInactivity(tower_sessions::cookie::time::Duration::days(30));
 
 #[derive(Clone)]
 pub struct AppState {
@@ -105,8 +106,7 @@ pub fn router(state: AppState, store: SqliteStore) -> Router {
         .with_secure(state.config.secure_cookies())
         .with_same_site(SameSite::Lax)
         .with_http_only(true)
-        .with_always_save(true) // refreshes the 30-day inactivity window on each visit
-        .with_expiry(Expiry::OnInactivity(tower_sessions::cookie::time::Duration::days(30)));
+        .with_expiry(SESSION_EXPIRY);
 
     let static_files = Router::new()
         .fallback_service(ServeDir::new(&state.config.static_dir))
@@ -206,6 +206,11 @@ impl FromRequestParts<AppState> for Ctx {
                 session.flush().await?;
                 user = None;
             }
+        }
+        // Slides the inactivity window. Not `with_always_save`: that also writes a fresh row for every
+        // unknown cookie on responses that never read the session (static files, 403, 405).
+        if user.is_some() {
+            session.set_expiry(Some(SESSION_EXPIRY));
         }
         Ok(Ctx { t, user, session })
     }
