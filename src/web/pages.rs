@@ -59,6 +59,8 @@ struct CalendarDay {
     day: u32,
     open: bool,
     guessed: bool,
+    /// For screen readers: the star of a guessed day hides its number.
+    label: String,
 }
 
 #[derive(Template)]
@@ -96,10 +98,20 @@ pub async fn index(ctx: Ctx, State(state): State<AppState>) -> AppResult {
         None => vec![],
     };
     let days = (1..=game::DAYS)
-        .map(|day| CalendarDay {
-            day,
-            open: edition.is_unlocked(day, now) && with_picture.contains(&day),
-            guessed: guessed.contains(&day),
+        .map(|day| {
+            let open = edition.is_unlocked(day, now) && with_picture.contains(&day);
+            let guessed = guessed.contains(&day);
+            let key = match (open, guessed) {
+                (false, _) => "index.day_locked",
+                (true, true) => "index.day_guessed",
+                (true, false) => "index.day",
+            };
+            CalendarDay {
+                day,
+                open,
+                guessed,
+                label: ctx.t.get(key).replace("{day}", &day.to_string()),
+            }
         })
         .collect();
 

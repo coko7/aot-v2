@@ -15,8 +15,8 @@
         <p id="account"><span>{{ account_label }}:</span> {{ account }}</p>
     </article>
 
-    {% if let Some(notice) = notice %}<p class="notice">{{ notice }}</p>{% endif %}
-    {% if let Some(error) = error %}<p class="error">{{ error }}</p>{% endif %}
+    {% if let Some(notice) = notice %}<p class="notice" role="status">{{ notice }}</p>{% endif %}
+    {% if let Some(error) = error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
 
     <form class="auth-form" id="rename" method="post" action="/me/name">
         <label for="name">{{ t.get("profile.new_name") }}</label>
@@ -28,7 +28,7 @@
     {% include "editions.html" %}
 
     {% if !archived %}
-    <p><a href="/about#faq-point-system">&#xF105; {{ t.get("check_point_system") }} &#xF104;</a></p>
+    <p><a href="/about#faq-point-system"><span aria-hidden="true">&#xF105;</span> {{ t.get("check_point_system") }} <span aria-hidden="true">&#xF104;</span></a></p>
     {% endif %}
 
     <table>
@@ -40,8 +40,8 @@
         </tr>
         {% for r in rows %}
         <tr>
-            <td>{% if archived %}&#xF292; {{ r.day }}{% else %}<a href="/day/{{ r.day }}">&#xF292; {{ r.day }}</a>{% endif %}</td>
-            <td>{% if let Some(answer) = r.answer %}{{ answer }}{% else %}&#xF023;{% endif %}</td>
+            <td>{% if archived %}<span aria-hidden="true">&#xF292;</span> {{ r.day }}{% else %}<a href="/day/{{ r.day }}"><span aria-hidden="true">&#xF292;</span> {{ r.day }}</a>{% endif %}</td>
+            <td>{% if let Some(answer) = r.answer %}{{ answer }}{% else %}<span role="img" aria-label="{{ t.get("profile.answer_hidden") }}">&#xF023;</span>{% endif %}</td>
             {% if let Some(guess) = r.guess %}
             <td>{{ guess }}</td>
             <td>{{ r.base }}{% if r.bonus > 0 %} + {{ r.bonus }}{% endif %} ⭐</td>
