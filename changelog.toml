@@ -1,23 +1,14 @@
 # Release notes for players, shown at /changelog. Newest release first.
 #
-# A change players can see adds a release here AND bumps `version` in Cargo.toml, in the same PR:
+# Until launch, the version stays 2.0.0: a change players can see adds a note to the 2.0.0 release below.
+# At launch, the `v2.0.0` tag is moved to the deployed commit.
+#
+# After launch, a change players can see adds a release here AND bumps `version` in Cargo.toml, in the same PR:
 # minor for features (2.1.0), patch for fixes (2.0.1). Internal changes get neither.
 # Once the PR is merged, CI tags the commit `v<version>`.
 #
 # `date` is the day players get it. Write what changed for them, not how it was built.
 # `en` is required. A missing language shows the English notes.
-
-[[release]]
-version = "2.2.0"
-date = 2026-12-01
-en = ["Last year's game is archived: switch to the Sweden 2025 edition on the leaderboard or on your profile to see the final ranking and your guesses."]
-fr = ["Le jeu de l'an dernier est archivé : passe à l'édition Stockholm 2025 sur le classement ou sur ton profil pour revoir le classement final et tes réponses."]
-
-[[release]]
-version = "2.1.0"
-date = 2026-12-01
-en = ["You can change your name from your profile page."]
-fr = ["Tu peux changer ton pseudonyme depuis ta page de profil."]
 
 [[release]]
 version = "2.0.0"
@@ -26,17 +17,19 @@ en = [
     "European edition: this year's pictures come from all over Europe.",
     "New scoring: points go down smoothly the further off you are, and the clock wraps around midnight (23:50 is 20 minutes away from 00:10).",
     "Same-day bonus: +20 points if you guess before the next picture unlocks.",
-    "You can sign up with a login name and a password. Discord, GitHub and Microsoft still work.",
-    "New players get a random animal name, like brave-badger.",
+    "You can sign up with an email and a password. Discord, GitHub and Microsoft still work.",
+    "New players get a random animal name, like brave-badger. You can change it from your profile page.",
     "Players from 2025 keep their account and their name.",
+    "Last year's game is archived: switch to the Sweden 2025 edition on the leaderboard or on your profile to see the final ranking and your guesses.",
     "The whole site was rebuilt from scratch on sturdier foundations.",
 ]
 fr = [
     "Édition européenne : les photos de cette année viennent de toute l'Europe.",
     "Nouveau calcul des points : ils baissent progressivement avec ton écart, et l'horloge fait le tour de minuit (23:50 est à 20 minutes de 00:10).",
     "Bonus du jour : +20 points si tu devines avant que la photo suivante se débloque.",
-    "Tu peux t'inscrire avec un identifiant et un mot de passe. Discord, GitHub et Microsoft marchent toujours.",
-    "Les nouveaux joueurs reçoivent un nom d'animal au hasard, comme brave-badger.",
+    "Tu peux t'inscrire avec un e-mail et un mot de passe. Discord, GitHub et Microsoft marchent toujours.",
+    "Les nouveaux joueurs reçoivent un nom d'animal au hasard, comme brave-badger. Tu peux le changer depuis ta page de profil.",
     "Les joueurs de 2025 gardent leur compte et leur nom.",
+    "Le jeu de l'an dernier est archivé : passe à l'édition Stockholm 2025 sur le classement ou sur ton profil pour revoir le classement final et tes réponses.",
     "Tout le site a été reconstruit de zéro, sur des bases plus solides.",
 ]

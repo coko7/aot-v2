@@ -142,6 +142,10 @@ Players see the version in the footer of every page, and the release notes at `/
 - Internal changes (refactors, logs, CI) get neither.
 - Once merged, CI tags the commit `v<version>`. Deploy tags, not `main`.
 
+**Until launch** the version stays `2.0.0`: visible changes add a note to the 2.0.0 release instead of bumping.
+At launch, move the tag to the deployed commit: `git tag -f v2.0.0 <commit> && git push -f origin v2.0.0`.
+The rules above apply from the first change after launch.
+
 ## Adding a language
 
 1. Copy `locales/en.toml` to `locales/<lang>.toml` and translate it. A test fails if a key is missing.
