@@ -45,6 +45,8 @@ pub struct User {
     pub provider: String,
     pub account_name: String,
     pub hidden: bool,
+    /// Unix milliseconds; sessions logged in before this are no longer valid.
+    pub sessions_revoked_at: Option<i64>,
 }
 
 #[derive(Debug, Clone, sqlx::FromRow)]
@@ -68,7 +70,7 @@ pub struct Guess {
 // Column lists as macros: sqlx only accepts SQL that is a literal, and concat! keeps it one.
 macro_rules! user_cols {
     () => {
-        "id, name, provider, account_name, hidden"
+        "id, name, provider, account_name, hidden, sessions_revoked_at"
     };
 }
 
@@ -116,6 +118,12 @@ pub async fn users(pool: &SqlitePool) -> sqlx::Result<Vec<User>> {
 
 fn is_unique_violation_on(err: &sqlx::Error, column: &str) -> bool {
     matches!(err, sqlx::Error::Database(e) if e.is_unique_violation() && e.message().contains(column))
+}
+
+/// True when `create_user` failed because that provider identity already has an account.
+pub fn is_identity_taken(err: &anyhow::Error) -> bool {
+    err.downcast_ref::<sqlx::Error>()
+        .is_some_and(|e| is_unique_violation_on(e, "users.provider, users.subject"))
 }
 
 /// Creates a user with a random unique display name. Fails if the identity already exists.
@@ -180,9 +188,11 @@ pub async fn rename(pool: &SqlitePool, id: i64, name: &str) -> sqlx::Result<bool
     }
 }
 
+/// Also logs out every existing session of this user.
 pub async fn set_password_hash(pool: &SqlitePool, id: i64, hash: &str) -> sqlx::Result<()> {
-    sqlx::query("UPDATE users SET password_hash = ? WHERE id = ?")
+    sqlx::query("UPDATE users SET password_hash = ?, sessions_revoked_at = ? WHERE id = ?")
         .bind(hash)
+        .bind(Utc::now().timestamp_millis())
         .bind(id)
         .execute(pool)
         .await?;
