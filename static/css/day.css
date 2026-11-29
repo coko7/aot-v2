@@ -9,50 +9,13 @@
 }
 
 #daily-pic {
+    /* as wide as the page column allows */
     max-width: 100%;
-    /* Default for mobile/small screens */
     height: auto;
-    /* keep portrait photos within the screen */
-    max-height: 85vh;
+    /* keeps portrait photos on screen, and the hints in view under landscape ones */
+    max-height: 70vh;
     width: auto;
     display: block;
-}
-
-@media (min-width: 768px) {
-    #daily-pic {
-        max-width: 600px;
-        /* Tablet and up */
-    }
-}
-
-@media (min-width: 992px) {
-    #daily-pic {
-        max-width: 800px;
-        /* Desktop */
-    }
-}
-
-@media (min-width: 992px) {
-    #daily-pic {
-        max-width: 800px;
-        /* Desktop */
-    }
-}
-
-@media (min-width: 1920px) {
-    #daily-pic {
-        max-width: 1200px;
-    }
-
-    /* 2K screens */
-}
-
-@media (min-width: 2560px) {
-    #daily-pic {
-        max-width: 1600px;
-    }
-
-    /* 4K screens */
 }
 
 .hints,
