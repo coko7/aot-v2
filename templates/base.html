@@ -13,7 +13,7 @@
 
         {% block home %}
         <br/>
-        <a id="link-go-home" href="/">/home &#xF015;</a>
+        <a id="link-go-home" href="/">/home <span aria-hidden="true">&#xF015;</span></a>
         {% endblock %}
 
         <footer id="version"><a href="/changelog">v{{ crate::changelog::VERSION }} · {{ t.get("changelog.whats_new") }}</a></footer>

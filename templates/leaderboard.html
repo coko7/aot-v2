@@ -15,7 +15,7 @@
     <p>{{ max_score_text|safe }}</p>
 
     {% if !archived %}
-    <p><a href="/about#faq-point-system">&#xF105; {{ t.get("check_point_system") }} &#xF104;</a></p>
+    <p><a href="/about#faq-point-system"><span aria-hidden="true">&#xF105;</span> {{ t.get("check_point_system") }} <span aria-hidden="true">&#xF104;</span></a></p>
     {% endif %}
 
     <p>
@@ -30,7 +30,7 @@
         <tr>
             <th>{{ t.get("leaderboard.rank") }}</th>
             <th>{{ t.get("leaderboard.user") }}</th>
-            <th>{{ t.get("leaderboard.guesses") }}</th>
+            <th class="guesses">{{ t.get("leaderboard.guesses") }}</th>
             <th>{{ t.get("leaderboard.score") }}</th>
             <th>{{ t.get("leaderboard.accuracy") }}</th>
         </tr>
@@ -38,9 +38,9 @@
         <tr class="rank-{{ row.rank }}{% if row.standing.hidden %} hidden{% endif %}">
             <td class="rank">{{ row.rank }}</td>
             <td class="username">{{ row.standing.name }}</td>
-            <td class="guesses">{{ row.standing.guesses }} &#xF274;</td>
-            <td class="score">{{ row.standing.total }} &#xF005;</td>
-            <td class="accuracy">{% if let Some(accuracy) = row.standing.accuracy %}{{ accuracy }} &#xF08C9;{% endif %}</td>
+            <td class="guesses">{{ row.standing.guesses }} <span aria-hidden="true">&#xF274;</span></td>
+            <td class="score">{{ row.standing.total }} <span aria-hidden="true">&#xF005;</span></td>
+            <td class="accuracy">{% if let Some(accuracy) = row.standing.accuracy %}{{ accuracy }} <span aria-hidden="true">&#xF08C9;</span>{% endif %}</td>
         </tr>
         {% endfor %}
     </table>

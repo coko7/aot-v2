@@ -8,13 +8,13 @@
         <h1>{{ t.get("auth.title") }}</h1>
     </header>
 
-    {% if let Some(error) = error %}<p class="error">{{ error }}</p>{% endif %}
+    {% if let Some(error) = error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
 
     {% if !providers.is_empty() %}
     <p>{{ t.get("auth.login_with") }}:</p>
     <div>
         {% for p in providers %}
-        <p><a href="/auth/{{ p.id }}">{{ p.icon|safe }} {{ p.label }}</a></p>
+        <p><a href="/auth/{{ p.id }}"><span aria-hidden="true">{{ p.icon|safe }}</span> {{ p.label }}</a></p>
         {% endfor %}
     </div>
     <p>{{ t.get("auth.or_password") }}</p>

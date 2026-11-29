@@ -53,8 +53,8 @@ a.day-link {
 
 a.day-link.disabled {
     background-color: transparent;
-    color: gray;
-    opacity: 0.25;
+    color: var(--text-color);
+    opacity: 0.5;
     pointer-events: none;
 }
 

@@ -119,8 +119,17 @@ async fn full_guess_flow() {
     assert!(page.body.contains("action=\"/day/1/guess\""));
     assert!(!page.body.contains("10:00"), "answer must stay hidden before guessing");
 
+    let home = get(&app, "/", Some(&cookie)).await;
+    assert!(home.body.contains(r#"aria-label="Day 1""#) && home.body.contains(r#"aria-label="Day 2, locked""#));
+
     let reply = post(&app, "/day/1/guess", Some(&cookie), "guess=11%3A00").await;
     assert_eq!(reply.location(), "/day/1?guessed=1");
+    assert!(
+        get(&app, "/", Some(&cookie))
+            .await
+            .body
+            .contains(r#"aria-label="Day 1, guessed""#)
+    );
 
     // 1h off -> 121 points, plus the 20-point same-day bonus
     let page = get(&app, "/day/1?guessed=1", Some(&cookie)).await;
@@ -131,7 +140,7 @@ async fn full_guess_flow() {
     assert_eq!(reply.location(), "/day/1?error=already_guessed");
 
     let board = get(&app, "/leaderboard", None).await;
-    assert!(board.body.contains("141 &#xF005;"), "{}", board.body);
+    assert!(board.body.contains(r#"<td class="score">141 "#), "{}", board.body);
     assert!(!board.body.contains("@example.com"), "emails stay private");
     let me = get(&app, "/me", Some(&cookie)).await;
     assert!(me.body.contains("11:00") && me.body.contains("Email:</span> alice@example.com"));
@@ -310,7 +319,7 @@ async fn past_editions_stay_visible() {
     let points = past.score(3, 9 * 60, 10 * 60 + 15, past.starts_at).total();
 
     let board = get(&app, "/leaderboard?edition=2025", None).await;
-    assert!(board.body.contains(&alice.name) && board.body.contains(&format!("{points} &#xF005;")));
+    assert!(board.body.contains(&alice.name) && board.body.contains(&format!(r#"<td class="score">{points} "#)));
     assert!(board.body.contains("Sweden 2025 edition") && board.body.contains(r#"href="/leaderboard?edition=2026""#));
     assert!(
         !board.body.contains("/about#faq-point-system"),

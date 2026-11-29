@@ -14,29 +14,29 @@
 </header>
 
 <div class="center">
-    {% if let Some(notice) = notice %}<p class="notice">🎉 {{ notice }}</p>{% endif %}
-    {% if let Some(error) = error %}<p class="error">{{ error }}</p>{% endif %}
+    {% if let Some(notice) = notice %}<p class="notice" role="status">🎉 {{ notice }}</p>{% endif %}
+    {% if let Some(error) = error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
 
     {% if let Some(picture) = picture %}
     <img id="daily-pic" src="/day/{{ day }}/picture" alt="{{ title }}">
     <div class="hints">
         {% if !picture.date_hint.is_empty() %}
-        <p title="{{ t.get("day.hint_original_date") }}">&#xF073; {{ picture.date_hint }}</p>
+        <p title="{{ t.get("day.hint_original_date") }}"><span aria-hidden="true">&#xF073;</span> {{ picture.date_hint }}</p>
         {% endif %}
         {% if let Some(answer) = answer %}
-        <p id="real-time" title="{{ t.get("day.hint_real_time") }}">&#xF017; {{ answer }}</p>
+        <p id="real-time" title="{{ t.get("day.hint_real_time") }}"><span aria-hidden="true">&#xF017;</span> {{ answer }}</p>
         {% endif %}
         {% if !picture.location_hint.is_empty() %}
-        <p title="{{ t.get("day.hint_location") }}">&#xED00; {{ picture.location_hint }}</p>
+        <p title="{{ t.get("day.hint_location") }}"><span aria-hidden="true">&#xED00;</span> {{ picture.location_hint }}</p>
         {% endif %}
     </div>
 
     {% if let Some(g) = guess %}
     <div class="my-guess">
-        <p id="guessed-time" title="{{ t.get("day.hint_your_guess") }}">&#xEDC7; {{ g.time }}</p>
-        <p id="user-points" title="{{ t.get("day.hint_your_points") }}">&#xF005; {{ g.base }}{% if g.bonus > 0 %} + {{ g.bonus }} <small>({{ t.get("day.same_day_bonus") }})</small>{% endif %}</p>
+        <p id="guessed-time" title="{{ t.get("day.hint_your_guess") }}"><span aria-hidden="true">&#xEDC7;</span> {{ g.time }}</p>
+        <p id="user-points" title="{{ t.get("day.hint_your_points") }}"><span aria-hidden="true">&#xF005;</span> {{ g.base }}{% if g.bonus > 0 %} + {{ g.bonus }} <small>({{ t.get("day.same_day_bonus") }})</small>{% endif %}</p>
     </div>
-    <p><a href="/me">&#xF105; {{ t.get("day.check_progress") }} &#xF104;</a></p>
+    <p><a href="/me"><span aria-hidden="true">&#xF105;</span> {{ t.get("day.check_progress") }} <span aria-hidden="true">&#xF104;</span></a></p>
     {% else if can_guess %}
     <form id="guess-daily-picture" method="post" action="/day/{{ day }}/guess">
         <p>
@@ -52,6 +52,6 @@
     <p>{{ t.get("day.coming_soon") }}</p>
     {% endif %}
 
-    <p><a href="/about#faq-point-system">&#xF105; {{ t.get("check_point_system") }} &#xF104;</a></p>
+    <p><a href="/about#faq-point-system"><span aria-hidden="true">&#xF105;</span> {{ t.get("check_point_system") }} <span aria-hidden="true">&#xF104;</span></a></p>
 </div>
 {% endblock %}

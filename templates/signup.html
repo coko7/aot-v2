@@ -8,7 +8,7 @@
         <h1>{{ t.get("auth.signup_title") }}</h1>
     </header>
 
-    {% if let Some(error) = error %}<p class="error">{{ error }}</p>{% endif %}
+    {% if let Some(error) = error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
 
     <p>{{ t.get("auth.signup_hint") }}</p>
 
