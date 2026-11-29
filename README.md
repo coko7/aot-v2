@@ -37,7 +37,8 @@ All configuration comes from environment variables. See [.env.example](.env.exam
 | `AOT_{DISCORD,GITHUB,MICROSOFT}_CLIENT_ID` / `_SECRET` | unset | A provider appears on the login page only when both are set |
 | `AOT_FAKE_NOW` | unset | Debug builds only |
 
-Edition dates and scoring rules are code, in [src/game.rs](src/game.rs) (`EDITIONS`). Add an entry for each new year.
+Edition dates and scoring rules are code, in [src/game.rs](src/game.rs) (`EDITIONS`). Add an entry for each new year,
+and its name as `edition.y<year>` in every `locales/*.toml`.
 
 ## Deploy (Docker + Traefik)
 

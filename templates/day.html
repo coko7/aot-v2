@@ -19,7 +19,8 @@
     {% if let Some(error) = error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
 
     {% if let Some(picture) = picture %}
-    <img id="daily-pic" src="/day/{{ day }}/picture" alt="{{ title }}">
+    {# The file name in the URL busts the one-day browser cache when a picture is replaced. #}
+    <img id="daily-pic" src="/day/{{ day }}/picture?v={{ picture.file }}" alt="{{ title }}">
     <div class="hints">
         {% if !picture.date_hint.is_empty() %}
         <p title="{{ t.get("day.hint_original_date") }}"><span aria-hidden="true">&#xF073;</span> {{ picture.date_hint }}</p>

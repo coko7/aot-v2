@@ -228,7 +228,7 @@ pub async fn logout(ctx: Ctx) -> AppResult {
 // ---------- OAuth ----------
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum Provider {
+pub(super) enum Provider {
     Discord,
     GitHub,
     Microsoft,
@@ -237,7 +237,7 @@ enum Provider {
 impl Provider {
     const ALL: [Self; 3] = [Self::Discord, Self::GitHub, Self::Microsoft];
 
-    fn from_id(id: &str) -> Option<Self> {
+    pub(super) fn from_id(id: &str) -> Option<Self> {
         Self::ALL.into_iter().find(|p| p.id() == id)
     }
 
@@ -249,7 +249,7 @@ impl Provider {
         }
     }
 
-    fn label(self) -> &'static str {
+    pub(super) fn label(self) -> &'static str {
         match self {
             Self::Discord => "Discord",
             Self::GitHub => "GitHub",
@@ -343,6 +343,10 @@ pub async fn oauth_start(ctx: Ctx, State(state): State<AppState>, Path(provider)
         pkce_verifier: pkce_verifier.secret().clone(),
     };
     ctx.session.insert(PENDING_OAUTH_KEY, pending).await?;
+    // Abandoned logins are cleaned up within the hour; a successful callback saves with the normal expiry.
+    ctx.session.set_expiry(Some(tower_sessions::Expiry::OnInactivity(
+        tower_sessions::cookie::time::Duration::minutes(10),
+    )));
     Ok(Redirect::to(url.as_str()).into_response())
 }
 

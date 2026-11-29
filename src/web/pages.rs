@@ -10,6 +10,7 @@ use serde::Deserialize;
 use sqlx::SqlitePool;
 use std::collections::HashMap;
 
+use super::auth::Provider;
 use super::{AppResult, AppState, Ctx, render};
 use crate::changelog::{self, Release};
 use crate::db::{self, Picture};
@@ -89,10 +90,9 @@ pub async fn index(ctx: Ctx, State(state): State<AppState>) -> AppResult {
         .map(|p| p.day)
         .collect();
     let guessed: Vec<u32> = match &ctx.user {
-        Some(user) => db::guesses(&state.pool, edition.year)
+        Some(user) => db::user_guesses(&state.pool, user.id, edition.year)
             .await?
             .into_iter()
-            .filter(|g| g.user_id == user.id)
             .map(|g| g.day)
             .collect(),
         None => vec![],
@@ -447,10 +447,9 @@ pub async fn profile(ctx: Ctx, State(state): State<AppState>, Query(query): Quer
         .into_iter()
         .map(|p| (p.day, p))
         .collect();
-    let guesses: HashMap<u32, db::Guess> = db::guesses(&state.pool, edition.year)
+    let guesses: HashMap<u32, db::Guess> = db::user_guesses(&state.pool, user.id, edition.year)
         .await?
         .into_iter()
-        .filter(|g| g.user_id == user.id)
         .map(|g| (g.day, g))
         .collect();
 
@@ -474,12 +473,7 @@ pub async fn profile(ctx: Ctx, State(state): State<AppState>, Query(query): Quer
         })
         .collect();
     let total = rows.iter().map(|r| r.base + r.bonus).sum();
-    let provider = match user.provider.as_str() {
-        "discord" => "Discord",
-        "github" => "GitHub",
-        "microsoft" => "Microsoft",
-        _ => ctx.t.get("auth.email"),
-    };
+    let provider = Provider::from_id(&user.provider).map_or(ctx.t.get("auth.email"), Provider::label);
     let error = match query.error.as_deref() {
         Some("invalid_name") => Some(ctx.t.get("profile.error_invalid_name")),
         Some("name_taken") => Some(ctx.t.get("profile.error_name_taken")),

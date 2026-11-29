@@ -15,6 +15,11 @@ async fn app_at(now: DateTime<Utc>) -> Router {
 }
 
 async fn app_with_pool(now: DateTime<Utc>) -> (Router, SqlitePool) {
+    app_with(now, |_| {}).await
+}
+
+/// `tweak` can change the state (config, HTTP client) before the router is built.
+async fn app_with(now: DateTime<Utc>, tweak: impl FnOnce(&mut AppState)) -> (Router, SqlitePool) {
     let pool = db::connect_memory().await;
     let data_dir = std::env::temp_dir().join(format!("aot-test-{:x}", rand::random::<u64>()));
     std::fs::create_dir_all(data_dir.join("pictures")).unwrap();
@@ -40,10 +45,9 @@ async fn app_with_pool(now: DateTime<Utc>) -> (Router, SqlitePool) {
     };
     let store = SqliteStore::new(pool.clone());
     store.migrate().await.unwrap();
-    (
-        router(AppState::new(config, pool.clone(), Clock::starting_at(now)), store),
-        pool,
-    )
+    let mut state = AppState::new(config, pool.clone(), Clock::starting_at(now));
+    tweak(&mut state);
+    (router(state, store), pool)
 }
 
 struct Reply {
@@ -58,6 +62,17 @@ impl Reply {
             .get(header::LOCATION)
             .map(|v| v.to_str().unwrap())
             .unwrap_or_default()
+    }
+
+    /// The session cookie set by this reply, ready to send back.
+    fn cookie(&self) -> String {
+        let cookie = self
+            .headers
+            .get(header::SET_COOKIE)
+            .expect("session cookie")
+            .to_str()
+            .unwrap();
+        cookie.split(';').next().unwrap().to_owned()
     }
 }
 
@@ -99,13 +114,7 @@ async fn signup(app: &Router, login: &str) -> String {
     )
     .await;
     assert_eq!(reply.status, StatusCode::SEE_OTHER, "{}", reply.body);
-    let cookie = reply
-        .headers
-        .get(header::SET_COOKIE)
-        .expect("session cookie")
-        .to_str()
-        .unwrap();
-    cookie.split(';').next().unwrap().to_owned()
+    reply.cookie()
 }
 
 #[tokio::test]
@@ -118,6 +127,10 @@ async fn full_guess_flow() {
     assert_eq!(page.status, StatusCode::OK);
     assert!(page.body.contains("action=\"/day/1/guess\""));
     assert!(!page.body.contains("10:00"), "answer must stay hidden before guessing");
+    assert!(
+        page.body.contains(r#"src="/day/1/picture?v=day1.jpg""#),
+        "cache-busting URL"
+    );
 
     let home = get(&app, "/", Some(&cookie)).await;
     assert!(home.body.contains(r#"aria-label="Day 1""#) && home.body.contains(r#"aria-label="Day 2, locked""#));
@@ -144,6 +157,11 @@ async fn full_guess_flow() {
     assert!(!board.body.contains("@example.com"), "emails stay private");
     let me = get(&app, "/me", Some(&cookie)).await;
     assert!(me.body.contains("11:00") && me.body.contains("Email:</span> alice@example.com"));
+
+    // Alice's guess shows on her pages only.
+    let bob = signup(&app, "bob").await;
+    assert!(!get(&app, "/", Some(&bob)).await.body.contains("Day 1, guessed"));
+    assert!(!get(&app, "/me", Some(&bob)).await.body.contains("11:00"));
 
     let reply = post(&app, "/day/1/guess", None, "guess=10%3A00").await;
     assert_eq!(reply.location(), "/login", "anonymous guess goes to login");
@@ -414,6 +432,70 @@ async fn password_change_logs_out_old_sessions() {
     );
     let login = post(&app, "/login", None, "email=alice@example.com&password=brand-new-pass").await;
     assert_eq!(login.status, StatusCode::SEE_OTHER);
+}
+
+#[tokio::test]
+async fn unknown_session_cookie_stores_nothing() {
+    let (app, pool) = app_with_pool(game::current().starts_at).await;
+    let fake = format!("aot_session={}", tower_sessions::session::Id::default());
+    get(&app, "/static/css/main.css", Some(&fake)).await;
+    get(&app, "/", Some(&fake)).await;
+    send(
+        &app,
+        "POST",
+        "/signup",
+        Some(&fake),
+        Some("a=b"),
+        "https://evil.example",
+    )
+    .await; // 403
+    send(&app, "POST", "/leaderboard", Some(&fake), Some("a=b"), BASE_URL).await; // 405
+    let rows: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM tower_sessions")
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+    assert_eq!(rows, 0);
+}
+
+#[tokio::test]
+async fn oauth_callback_needs_its_own_unused_state() {
+    // Every request to the provider goes through this proxy. A bad callback must stop before sending one.
+    let provider = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let proxy = reqwest::Proxy::all(format!("http://{}", provider.local_addr().unwrap())).unwrap();
+    let (app, _) = app_with(game::current().starts_at, |state| {
+        Arc::make_mut(&mut state.config).github = Some(crate::config::OAuthCreds {
+            client_id: "id".into(),
+            client_secret: "secret".into(),
+        });
+        state.http = reqwest::Client::builder()
+            .proxy(proxy)
+            .timeout(std::time::Duration::from_secs(1))
+            .build()
+            .unwrap();
+    })
+    .await;
+    let callback = |state: &str| format!("/auth/oauth2-redirect/github?code=x&state={state}");
+    let failed = |reply: Reply| reply.body.contains("Login failed");
+
+    assert!(failed(get(&app, &callback("y"), None).await), "no login was started");
+    let start = get(&app, "/auth/github", None).await;
+    let cookie = start.cookie();
+    let state = start
+        .location()
+        .split(['?', '&'])
+        .find_map(|p| p.strip_prefix("state="))
+        .expect("state in the provider URL");
+    assert!(
+        failed(get(&app, &callback("wrong"), Some(&cookie)).await),
+        "state mismatch"
+    );
+    assert!(
+        failed(get(&app, &callback(state), Some(&cookie)).await),
+        "a state is single use"
+    );
+
+    let contacted = tokio::time::timeout(std::time::Duration::from_millis(100), provider.accept()).await;
+    assert!(contacted.is_err(), "no request reached the provider");
 }
 
 #[tokio::test]

@@ -89,6 +89,14 @@ mod tests {
     }
 
     #[test]
+    fn every_edition_has_a_name() {
+        for e in crate::game::EDITIONS.iter() {
+            let key = format!("edition.y{}", e.year);
+            assert!(CATALOGS["en"].contains_key(&key), "add {key} to every locales/*.toml");
+        }
+    }
+
+    #[test]
     fn accept_language() {
         assert_eq!(Tr::from_accept_language(Some("fr-FR,fr;q=0.9,en;q=0.8")).lang, "fr");
         assert_eq!(Tr::from_accept_language(Some("de-DE,fr;q=0.5")).lang, "fr");
