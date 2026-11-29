@@ -349,3 +349,81 @@ async fn past_editions_stay_visible() {
         );
     }
 }
+
+#[tokio::test]
+async fn security_headers_on_every_page() {
+    let app = app_at(game::current().starts_at).await;
+    for uri in ["/", "/nope", "/static/css/main.css"] {
+        let reply = get(&app, uri, None).await;
+        let header = |name: &str| reply.headers.get(name).map(|v| v.to_str().unwrap().to_owned());
+        assert!(
+            header("content-security-policy")
+                .unwrap()
+                .contains("frame-ancestors 'none'"),
+            "{uri}"
+        );
+        assert_eq!(header("referrer-policy").as_deref(), Some("same-origin"), "{uri}");
+        assert_eq!(header("x-content-type-options").as_deref(), Some("nosniff"), "{uri}");
+        assert_eq!(header("strict-transport-security"), None, "no HSTS over plain http");
+    }
+}
+
+/// A login attempt from a given client IP (as Traefik reports it).
+async fn login_from(app: &Router, ip: &str, form: &str) -> Reply {
+    let req = Request::builder()
+        .method("POST")
+        .uri("/login")
+        .header(header::CONTENT_TYPE, "application/x-www-form-urlencoded")
+        .header(header::ORIGIN, BASE_URL)
+        .header("x-forwarded-for", ip)
+        .body(Body::from(form.to_owned()))
+        .unwrap();
+    let res = app.clone().oneshot(req).await.unwrap();
+    let (status, headers) = (res.status(), res.headers().clone());
+    let body = String::from_utf8_lossy(&to_bytes(res.into_body(), usize::MAX).await.unwrap()).into_owned();
+    Reply { status, headers, body }
+}
+
+#[tokio::test]
+async fn strangers_cannot_lock_an_owner_out() {
+    let app = app_at(game::current().starts_at).await;
+    signup(&app, "bob").await;
+    for _ in 0..10 {
+        login_from(&app, "6.6.6.6", "email=bob@example.com&password=guessing1").await;
+    }
+    let attacker = login_from(&app, "6.6.6.6", "email=bob@example.com&password=guessing1").await;
+    assert!(attacker.body.contains("Too many attempts"));
+    let owner = login_from(&app, "1.2.3.4", "email=bob@example.com&password=secretpass").await;
+    assert_eq!(owner.status, StatusCode::SEE_OTHER, "{}", owner.body);
+}
+
+#[tokio::test]
+async fn password_change_logs_out_old_sessions() {
+    let (app, pool) = app_with_pool(game::current().starts_at).await;
+    let old = signup(&app, "alice").await;
+    assert_eq!(get(&app, "/me", Some(&old)).await.status, StatusCode::OK);
+
+    let alice = db::users(&pool).await.unwrap().remove(0);
+    let hash = hash_password("brand-new-pass".into()).await.unwrap();
+    db::set_password_hash(&pool, alice.id, &hash).await.unwrap();
+
+    assert_eq!(
+        get(&app, "/me", Some(&old)).await.location(),
+        "/login",
+        "old session is gone"
+    );
+    let login = post(&app, "/login", None, "email=alice@example.com&password=brand-new-pass").await;
+    assert_eq!(login.status, StatusCode::SEE_OTHER);
+}
+
+#[tokio::test]
+async fn duplicate_identity_is_recognised() {
+    let pool = db::connect_memory().await;
+    db::create_user(&pool, "password", "x@example.com", "x@example.com", Some("h"))
+        .await
+        .unwrap();
+    let err = db::create_user(&pool, "password", "x@example.com", "x@example.com", Some("h"))
+        .await
+        .unwrap_err();
+    assert!(db::is_identity_taken(&err), "{err:#}");
+}

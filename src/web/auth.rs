@@ -130,10 +130,11 @@ pub async fn login(
     let fail = |key: &str| render(LoginPage::new(t, &state.config, email.clone(), Some(t.get(key))));
 
     let window = Duration::from_secs(15 * 60);
-    let ip_ok = state
-        .limiter
-        .allow(&format!("login-ip:{}", client_ip(&headers)), 30, window);
-    if !ip_ok || !state.limiter.allow(&format!("login:{email}"), 10, window) {
+    let ip = client_ip(&headers);
+    // Per email *and* IP: a stranger hammering someone's email must not lock its owner out.
+    if !state.limiter.allow(&format!("login-ip:{ip}"), 30, window)
+        || !state.limiter.allow(&format!("login:{ip}:{email}"), 10, window)
+    {
         return fail("auth.error_rate_limited");
     }
     let Some((user_id, hash)) = db::password_user(&state.pool, &email).await? else {
@@ -208,7 +209,12 @@ pub async fn signup(
         return fail("auth.error_email_taken");
     }
     let hash = hash_password(form.password).await?;
-    let user = db::create_user(&state.pool, "password", &email, &email, Some(&hash)).await?;
+    let user = match db::create_user(&state.pool, "password", &email, &email, Some(&hash)).await {
+        Ok(user) => user,
+        // Another signup with the same email won the race since the check above.
+        Err(e) if db::is_identity_taken(&e) => return fail("auth.error_email_taken"),
+        Err(e) => return Err(e.into()),
+    };
     tracing::info!("new password user {}", user.name);
     ctx.log_in(user.id).await?;
     Ok(Redirect::to("/").into_response())
@@ -402,7 +408,7 @@ pub async fn oauth_callback(
         }
         None => {
             let user = db::create_user(&state.pool, provider.id(), &subject, &account_name, None).await?;
-            tracing::info!("new {} user {} ({account_name})", provider.id(), user.name);
+            tracing::info!("new {} user {}", provider.id(), user.name);
             user
         }
     };
@@ -437,7 +443,11 @@ async fn fetch_identity(
             )
         }),
     };
-    identity.ok_or_else(|| anyhow!("unexpected user info: {info}"))
+    // Keys only: the values are personal data.
+    identity.ok_or_else(|| {
+        let keys: Vec<&String> = info.as_object().map(|o| o.keys().collect()).unwrap_or_default();
+        anyhow!("unexpected user info, keys: {keys:?}")
+    })
 }
 
 #[cfg(test)]

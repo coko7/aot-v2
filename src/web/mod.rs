@@ -9,7 +9,10 @@ pub use pages::standings;
 use askama::Template;
 use axum::Router;
 use axum::extract::{FromRequestParts, Request, State};
-use axum::http::header::{ACCEPT_LANGUAGE, CACHE_CONTROL, ORIGIN, X_CONTENT_TYPE_OPTIONS};
+use axum::http::header::{
+    ACCEPT_LANGUAGE, CACHE_CONTROL, CONTENT_SECURITY_POLICY, ORIGIN, REFERRER_POLICY, STRICT_TRANSPORT_SECURITY,
+    X_CONTENT_TYPE_OPTIONS,
+};
 use axum::http::request::Parts;
 use axum::http::{HeaderValue, Method, StatusCode};
 use axum::middleware::{self, Next};
@@ -33,6 +36,7 @@ use crate::game::Clock;
 use crate::i18n::Tr;
 
 const USER_ID_KEY: &str = "user_id";
+const LOGGED_IN_AT_KEY: &str = "logged_in_at";
 
 #[derive(Clone)]
 pub struct AppState {
@@ -130,10 +134,7 @@ pub fn router(state: AppState, store: SqliteStore) -> Router {
         .fallback(pages::not_found)
         .layer(middleware::from_fn_with_state(state.clone(), check_origin))
         .layer(sessions)
-        .layer(SetResponseHeaderLayer::overriding(
-            X_CONTENT_TYPE_OPTIONS,
-            HeaderValue::from_static("nosniff"),
-        ))
+        .layer(middleware::from_fn_with_state(state.clone(), security_headers))
         .layer(TraceLayer::new_for_http())
         .with_state(state)
 }
@@ -145,6 +146,23 @@ async fn shutdown_signal() {
         _ = ctrl_c => {},
         _ = term.recv() => {},
     }
+}
+
+/// Only our own scripts, styles and fonts; the 404 cat comes from http.cat. No framing by other sites.
+const CSP: &str = "default-src 'self'; img-src 'self' https://http.cat; style-src 'self' 'unsafe-inline'; \
+                   frame-ancestors 'none'; base-uri 'none'; form-action 'self'";
+
+/// Browser hardening headers on every response. HSTS only when the site is served over https.
+async fn security_headers(State(state): State<AppState>, req: Request, next: Next) -> Response {
+    let mut res = next.run(req).await;
+    let headers = res.headers_mut();
+    headers.insert(X_CONTENT_TYPE_OPTIONS, HeaderValue::from_static("nosniff"));
+    headers.insert(CONTENT_SECURITY_POLICY, HeaderValue::from_static(CSP));
+    headers.insert(REFERRER_POLICY, HeaderValue::from_static("same-origin"));
+    if state.config.secure_cookies() {
+        headers.insert(STRICT_TRANSPORT_SECURITY, HeaderValue::from_static("max-age=31536000"));
+    }
+    res
 }
 
 /// CSRF defense on top of SameSite=Lax cookies: a POST that says it comes from another site is refused.
@@ -177,10 +195,18 @@ impl FromRequestParts<AppState> for Ctx {
             .await
             .map_err(|(_, msg)| anyhow::anyhow!(msg))?;
         let t = Tr::from_accept_language(parts.headers.get(ACCEPT_LANGUAGE).and_then(|v| v.to_str().ok()));
-        let user = match session.get::<i64>(USER_ID_KEY).await? {
+        let mut user = match session.get::<i64>(USER_ID_KEY).await? {
             Some(id) => db::user_by_id(&state.pool, id).await?,
             None => None,
         };
+        // A password change logs out every session that logged in before it.
+        if let Some(revoked_at) = user.as_ref().and_then(|u| u.sessions_revoked_at) {
+            let logged_in_at = session.get::<i64>(LOGGED_IN_AT_KEY).await?.unwrap_or(0);
+            if logged_in_at < revoked_at {
+                session.flush().await?;
+                user = None;
+            }
+        }
         Ok(Ctx { t, user, session })
     }
 }
@@ -189,6 +215,9 @@ impl Ctx {
     pub async fn log_in(&self, user_id: i64) -> anyhow::Result<()> {
         self.session.cycle_id().await?; // new session id on login prevents session fixation
         self.session.insert(USER_ID_KEY, user_id).await?;
+        self.session
+            .insert(LOGGED_IN_AT_KEY, chrono::Utc::now().timestamp_millis())
+            .await?;
         Ok(())
     }
 }
