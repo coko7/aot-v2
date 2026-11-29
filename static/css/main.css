@@ -23,6 +23,15 @@
 body {
     background-color: var(--background-color);
     color: var(--text-color);
+    /* A readable column in the middle of wide screens; phones keep the default 8px sides. */
+    max-width: 50rem;
+    margin: 0 auto;
+    padding: 0 8px;
+}
+
+/* The day page leaves room for a big photo. */
+body.wide {
+    max-width: 75rem;
 }
 
 .center {
