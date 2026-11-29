@@ -6,6 +6,7 @@
 {% block content %}
 <header>
     <h1>{{ t.get("profile.title") }}</h1>
+    <h2>{{ edition_label }}</h2>
 </header>
 
 <div class="center">
@@ -24,7 +25,11 @@
         <button type="submit">{{ t.get("profile.rename") }}</button>
     </form>
 
+    {% include "editions.html" %}
+
+    {% if !archived %}
     <p><a href="/about#faq-point-system">&#xF105; {{ t.get("check_point_system") }} &#xF104;</a></p>
+    {% endif %}
 
     <table>
         <tr>
@@ -35,7 +40,7 @@
         </tr>
         {% for r in rows %}
         <tr>
-            <td><a href="/day/{{ r.day }}">&#xF292; {{ r.day }}</a></td>
+            <td>{% if archived %}&#xF292; {{ r.day }}{% else %}<a href="/day/{{ r.day }}">&#xF292; {{ r.day }}</a>{% endif %}</td>
             <td>{% if let Some(answer) = r.answer %}{{ answer }}{% else %}&#xF023;{% endif %}</td>
             {% if let Some(guess) = r.guess %}
             <td>{{ guess }}</td>

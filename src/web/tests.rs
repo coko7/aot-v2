@@ -11,6 +11,10 @@ use crate::game;
 const BASE_URL: &str = "http://localhost:7878";
 
 async fn app_at(now: DateTime<Utc>) -> Router {
+    app_with_pool(now).await.0
+}
+
+async fn app_with_pool(now: DateTime<Utc>) -> (Router, SqlitePool) {
     let pool = db::connect_memory().await;
     let data_dir = std::env::temp_dir().join(format!("aot-test-{:x}", rand::random::<u64>()));
     std::fs::create_dir_all(data_dir.join("pictures")).unwrap();
@@ -36,7 +40,10 @@ async fn app_at(now: DateTime<Utc>) -> Router {
     };
     let store = SqliteStore::new(pool.clone());
     store.migrate().await.unwrap();
-    router(AppState::new(config, pool, Clock::starting_at(now)), store)
+    (
+        router(AppState::new(config, pool.clone(), Clock::starting_at(now)), store),
+        pool,
+    )
 }
 
 struct Reply {
@@ -271,4 +278,56 @@ async fn players_can_rename_themselves() {
     // The login name is separate from the display name.
     let login = post(&app, "/login", None, "login=alice&password=secretpass").await;
     assert_eq!(login.status, StatusCode::SEE_OTHER);
+}
+
+#[tokio::test]
+async fn past_editions_stay_visible() {
+    let (app, pool) = app_with_pool(game::current().starts_at + Duration::hours(1)).await;
+    let cookie = signup(&app, "alice").await;
+    let alice = db::users(&pool).await.unwrap().remove(0);
+    let past = game::edition(2025).unwrap();
+    let picture = db::Picture {
+        edition: 2025,
+        day: 3,
+        file: "old.jpg".into(),
+        answer_minutes: 9 * 60,
+        date_hint: String::new(),
+        location_hint: String::new(),
+    };
+    db::upsert_picture(&pool, &picture).await.unwrap();
+    db::insert_guess(&pool, alice.id, 2025, 3, 10 * 60 + 15, past.starts_at)
+        .await
+        .unwrap();
+    let points = past.score(3, 9 * 60, 10 * 60 + 15, past.starts_at).total();
+
+    let board = get(&app, "/leaderboard?edition=2025", None).await;
+    assert!(board.body.contains(&alice.name) && board.body.contains(&format!("{points} &#xF005;")));
+    assert!(board.body.contains("Sweden 2025 edition") && board.body.contains(r#"href="/leaderboard?edition=2026""#));
+    assert!(
+        !board.body.contains("/about#faq-point-system"),
+        "the about page explains this year's scoring"
+    );
+    assert!(
+        !get(&app, "/leaderboard", None).await.body.contains(&alice.name),
+        "no 2026 guesses yet"
+    );
+
+    let me = get(&app, "/me?edition=2025", Some(&cookie)).await;
+    assert!(me.body.contains("10:15") && me.body.contains("09:00"), "{}", me.body);
+    assert!(
+        !me.body.contains(r#"href="/day/3""#),
+        "archived days don't link to this year's pictures"
+    );
+
+    for uri in [
+        "/leaderboard?edition=1999",
+        "/leaderboard?edition=abc",
+        "/me?edition=1999",
+    ] {
+        assert_eq!(
+            get(&app, uri, Some(&cookie)).await.status,
+            StatusCode::NOT_FOUND,
+            "{uri}"
+        );
+    }
 }
