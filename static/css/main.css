@@ -222,6 +222,7 @@ button.link:hover {
 
 input[type="text"],
 input:not([type]),
+input[type="email"],
 input[type="password"],
 input[type="time"] {
     background-color: var(--surface-color);
