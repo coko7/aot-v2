@@ -275,7 +275,7 @@ async fn static_pages_render() {
 
     let footer = format!(r#"<a href="/changelog">v{}"#, crate::changelog::VERSION);
     assert!(get(&app, "/", None).await.body.contains(&footer));
-    assert!(get(&app, "/changelog", None).await.body.contains("European edition"));
+    assert!(get(&app, "/changelog", None).await.body.contains("Europe edition"));
 }
 
 #[tokio::test]
@@ -338,7 +338,10 @@ async fn past_editions_stay_visible() {
 
     let board = get(&app, "/leaderboard?edition=2025", None).await;
     assert!(board.body.contains(&alice.name) && board.body.contains(&format!(r#"<td class="score">{points} "#)));
-    assert!(board.body.contains("Sweden 2025 edition") && board.body.contains(r#"href="/leaderboard?edition=2026""#));
+    assert!(
+        board.body.contains("Sweden 2025 edition")
+            && board.body.contains(r#"<a href="/leaderboard?edition=2026">2026</a>"#)
+    );
     assert!(
         !board.body.contains("/about#faq-point-system"),
         "the about page explains this year's scoring"

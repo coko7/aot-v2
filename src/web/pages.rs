@@ -32,18 +32,18 @@ fn pick_edition(raw: Option<&str>) -> Option<&'static Edition> {
 
 struct EditionLink {
     href: String,
-    label: &'static str,
+    year: i32,
     selected: bool,
 }
 
-/// The edition switcher on `path`, newest first.
-fn edition_links(t: Tr, path: &str, selected: &Edition) -> Vec<EditionLink> {
+/// The edition switcher on `path`, newest first. It shows only years: the page header names the edition.
+fn edition_links(path: &str, selected: &Edition) -> Vec<EditionLink> {
     game::EDITIONS
         .iter()
         .rev()
         .map(|e| EditionLink {
             href: format!("{path}?edition={}", e.year),
-            label: edition_label(t, e),
+            year: e.year,
             selected: e.year == selected.year,
         })
         .collect()
@@ -391,7 +391,7 @@ pub async fn leaderboard(ctx: Ctx, State(state): State<AppState>, Query(query): 
         t: ctx.t,
         year: edition.year,
         edition_label: edition_label(ctx.t, edition),
-        editions: edition_links(ctx.t, "/leaderboard", edition),
+        editions: edition_links("/leaderboard", edition),
         archived: edition.year != game::current().year,
         max_score_text,
         rows,
@@ -482,7 +482,7 @@ pub async fn profile(ctx: Ctx, State(state): State<AppState>, Query(query): Quer
     render(ProfilePage {
         t: ctx.t,
         edition_label: edition_label(ctx.t, edition),
-        editions: edition_links(ctx.t, "/me", edition),
+        editions: edition_links("/me", edition),
         archived: edition.year != game::current().year,
         name: user.name,
         account_label: provider,
