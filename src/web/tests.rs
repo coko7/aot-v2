@@ -276,6 +276,31 @@ async fn static_pages_render() {
     let footer = format!(r#"<a href="/changelog">v{}"#, crate::changelog::VERSION);
     assert!(get(&app, "/", None).await.body.contains(&footer));
     assert!(get(&app, "/changelog", None).await.body.contains("Europe edition"));
+    assert!(
+        get(&app, "/about", None)
+            .await
+            .body
+            .contains(r##"<h2 id="faq-tools"><a href="#faq-tools">"##)
+    );
+}
+
+#[test]
+fn about_anchors_match_across_languages() {
+    let ids = |html: &str| -> Vec<String> {
+        html.match_indices(r#" id=""#)
+            .map(|(i, _)| html[i + 5..].split('"').next().unwrap().to_owned())
+            .collect()
+    };
+    let en = ids(include_str!("../../templates/about_en.html"));
+    assert!(
+        en.iter().any(|id| id == "faq-point-system"),
+        "the day, leaderboard and profile pages link to it"
+    );
+    assert_eq!(
+        en,
+        ids(include_str!("../../templates/about_fr.html")),
+        "a shared link must work in every language"
+    );
 }
 
 #[tokio::test]

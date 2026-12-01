@@ -4,7 +4,7 @@
 
 <main>
     <div class="faq-section">
-        <h2>📷 Le Jeu</h2>
+        <h2 id="faq-game"><a href="#faq-game">📷 Le Jeu</a></h2>
         <p>
             Le jeu <b>Advent of Time</b> <i>« Devine l'heure qu'il est en Europe »</i> se déroule du 1er au 25 décembre. <br/>
             Chaque jour, une nouvelle photo est débloquée. Chaque photo montre un endroit quelque part en Europe. <br/>
@@ -14,7 +14,7 @@
     </div>
 
     <div class="faq-section">
-        <h2>🖼️ Les photos</h2>
+        <h2 id="faq-pictures"><a href="#faq-pictures">🖼️ Les photos</a></h2>
         <p>
             La photo du jour est toujours débloquée à 6h00 (CET / UTC+1). <br/>
             Ce sont de vraies photos prises un peu partout en Europe. <br/>
@@ -23,7 +23,7 @@
     </div>
 
     <div class="faq-section">
-        <h2>🤔 Deviner l'heure</h2>
+        <h2 id="faq-guessing"><a href="#faq-guessing">🤔 Deviner l'heure</a></h2>
         <p>
             Pour répondre, choisis une heure (HH:mm) dans le champ sous la photo. <br/>
             L'heure à deviner est <b>l'heure locale de l'endroit où la photo a été prise</b>. Aucune conversion de fuseau horaire : une photo prise à 14h30 à Lisbonne, c'est 14:30, une photo prise à 14h30 à Helsinki aussi. <br/>
@@ -34,13 +34,13 @@
     </div>
 
     <div class="faq-section">
-        <h2>🔍 Ai-je le droit d'utiliser des outils ?</h2>
+        <h2 id="faq-tools"><a href="#faq-tools">🔍 Ai-je le droit d'utiliser des outils ?</a></h2>
         <p>
             Oui, chercher fait partie du jeu : cartes, Street View, calculateurs de position du soleil, recherche d'image inversée… tout est permis. <br/>
             Une seule exception : <b>pas d'IA</b>. Ne demande pas à une IA d'analyser la photo ou de deviner l'heure à ta place. <br/>
             Inutile de chercher des métadonnées : les photos n'en ont aucune.
         </p>
-        <h3>🤐 Pas de spoilers</h3>
+        <h3 id="faq-no-spoilers"><a href="#faq-no-spoilers">🤐 Pas de spoilers</a></h3>
         <p>
             Tu peux parler des photos avec les autres joueurs. Mais une fois ta réponse envoyée, garde l'heure réelle et ta réponse
             pour toi face aux joueurs qui n'ont pas encore deviné cette photo. <br/>
@@ -48,8 +48,8 @@
         </p>
     </div>
 
-    <div class="faq-section" id="faq-point-system">
-        <h2>💯 Calcul du score</h2>
+    <div class="faq-section">
+        <h2 id="faq-point-system"><a href="#faq-point-system">💯 Calcul du score</a></h2>
         <p>Les points dépendent de l'écart entre ta réponse et l'heure réelle de la photo :</p>
         <math display="block">
             <mtext>points</mtext><mo>=</mo><mn>{{ max_points }}</mn><mo>×</mo>
@@ -66,7 +66,7 @@
             <tr><td>{{ diff }}</td><td>{{ points }} ⭐</td></tr>
             {% endfor %}
         </table>
-        <h3>🌅 Bonus du jour</h3>
+        <h3 id="faq-same-day-bonus"><a href="#faq-same-day-bonus">🌅 Bonus du jour</a></h3>
         <p>
             Réponds avant que la photo suivante ne soit débloquée et tu gagnes <b>{{ bonus }}</b> points en plus, quelle que soit la qualité de ta réponse. Jouer tous les jours, ça paie ! <br/>
             Le score maximal est de <b>{{ max_total }}</b> ⭐.
@@ -74,7 +74,7 @@
     </div>
 
     <div class="faq-section">
-        <h2>👤 Comptes</h2>
+        <h2 id="faq-accounts"><a href="#faq-accounts">👤 Comptes</a></h2>
         <p>
             Tu peux te connecter avec Discord, GitHub ou Microsoft, ou créer un compte avec un e-mail et un mot de passe. <br/>
             Les autres joueurs ne voient jamais ton compte ni ton e-mail : tout le monde joue sous un pseudonyme aléatoire comme <i>brave-badger</i>, que tu peux changer sur ton profil. <br/>
@@ -84,12 +84,12 @@
     </div>
 
     <div class="faq-section">
-        <h2>🎁 Qu'y a-t-il à gagner ?</h2>
+        <h2 id="faq-prizes"><a href="#faq-prizes">🎁 Qu'y a-t-il à gagner ?</a></h2>
         <p>Peut-être ? Sûrement ? On verra...</p>
     </div>
 
     <div class="faq-section">
-        <h2>🚀 Faut combien d'ordinateurs quantiques pour faire tourner ce site ?</h2>
+        <h2 id="faq-tech"><a href="#faq-tech">🚀 Faut combien d'ordinateurs quantiques pour faire tourner ce site ?</a></h2>
         <p>
             Du simple HTML généré côté serveur, du CSS <i>et un tout petit peu de JavaScript</i> pour le compte à rebours.<br/>
             Pas de framework front, pas de chichis. Servi par un serveur web <a href="https://rust-lang.org/">rouillé</a> construit avec <a href="https://github.com/tokio-rs/axum">axum</a>, avec une base SQLite.<br/>
@@ -100,7 +100,7 @@
     </div>
 
     <div class="faq-section">
-        <h2>💀 Est-ce qu'on peut faire planter le site ?</h2>
+        <h2 id="faq-crash"><a href="#faq-crash">💀 Est-ce qu'on peut faire planter le site ?</a></h2>
         <p>
             Moins facilement que l'an dernier, mais merci de <b>NE PAS</b> essayer de faire tomber cette instance. <br/>
             Je ne peux pas garantir de remettre le site en ligne rapidement, et ça gâcherait le jeu pour les autres.<br/>
@@ -109,7 +109,7 @@
     </div>
 
     <div class="faq-section">
-        <h2>✨ Remerciements</h2>
+        <h2 id="faq-credits"><a href="#faq-credits">✨ Remerciements</a></h2>
         <p>
             Les photos de cette année ont été prises par moi, avec mon téléphone, un peu partout en Europe. <br/>
             Merci encore à l'ami qui a fourni les photos de Suède l'an dernier !

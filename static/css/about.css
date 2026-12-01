@@ -33,6 +33,16 @@ ul {
     color: var(--sub-header-color)
 }
 
+/* Section titles link to themselves, so the URL can be copied and shared. */
+.faq-section :is(h2, h3) a {
+    color: inherit;
+}
+
+.faq-section :is(h2, h3) a:hover,
+.faq-section :is(h2, h3) a:focus-visible {
+    color: var(--background-color);
+}
+
 math {
     font-size: 1.4em;
     margin: 1em 0;
