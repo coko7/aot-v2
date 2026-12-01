@@ -109,7 +109,11 @@ docker compose exec aot aot user list
 docker compose exec aot aot user hide <name>        # unhide <name>
 docker compose exec aot aot user rename <name> <new-name>
 docker compose exec aot aot user reset-password <name>   # prints a new random password
+docker compose exec aot aot user delete <name> --yes     # also deletes their guesses, in every edition
 ```
+
+Deleting can't be undone, and it removes the player from past leaderboards too. To keep someone off the leaderboard
+but keep their data, hide them instead.
 
 ### Import the 2025 edition (v1 data)
 

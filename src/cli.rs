@@ -73,6 +73,13 @@ pub enum UserCmd {
     Rename { name: String, new_name: String },
     /// Give a password account a new random password and print it.
     ResetPassword { name: String },
+    /// Delete a user and their guesses in every edition. Cannot be undone.
+    Delete {
+        name: String,
+        /// Confirm the deletion.
+        #[arg(long)]
+        yes: bool,
+    },
 }
 
 fn edition_arg(year: Option<i32>) -> anyhow::Result<&'static Edition> {
@@ -309,6 +316,17 @@ pub async fn user(cmd: UserCmd, pool: &SqlitePool) -> anyhow::Result<()> {
                 user.name, user.account_name
             );
         }
+        UserCmd::Delete { name, yes } => {
+            let user = find(name).await?;
+            ensure!(
+                yes,
+                "this deletes {} ({}) and all their guesses, in every edition, for good. Run again with --yes",
+                user.name,
+                user.provider
+            );
+            let guesses = db::delete_user(pool, user.id).await?;
+            println!("Deleted {} and their {guesses} guesses.", user.name);
+        }
     }
     Ok(())
 }
@@ -537,6 +555,39 @@ mod tests {
         picture(edit(None, false), &config, &pool).await.unwrap(); // hints stay editable
         picture(edit(Some("11:00"), true), &config, &pool).await.unwrap();
         assert_eq!(answer().await, 11 * 60);
+    }
+
+    #[tokio::test]
+    async fn delete_needs_yes_and_removes_guesses() {
+        let pool = db::connect_memory().await;
+        let year = game::current().year;
+        let picture = Picture {
+            edition: year,
+            day: 1,
+            file: "1.jpg".into(),
+            answer_minutes: 600,
+            date_hint: String::new(),
+            location_hint: String::new(),
+        };
+        db::upsert_picture(&pool, &picture).await.unwrap();
+        let alice = db::create_user(&pool, "password", "a@example.com", "a@example.com", None)
+            .await
+            .unwrap();
+        db::insert_guess(&pool, alice.id, year, 1, 605, Utc::now())
+            .await
+            .unwrap();
+        let delete = |yes| UserCmd::Delete {
+            name: alice.name.clone(),
+            yes,
+        };
+
+        let err = user(delete(false), &pool).await.unwrap_err();
+        assert!(err.to_string().contains("--yes"), "{err:#}");
+        assert_eq!(db::guess_count(&pool, year, 1).await.unwrap(), 1);
+
+        user(delete(true), &pool).await.unwrap();
+        assert!(db::users(&pool).await.unwrap().is_empty());
+        assert_eq!(db::guess_count(&pool, year, 1).await.unwrap(), 0);
     }
 
     #[tokio::test]
