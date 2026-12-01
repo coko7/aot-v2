@@ -1,8 +1,8 @@
 use askama::Template;
 use axum::Form;
 use axum::extract::{Path, Query, State};
-use axum::http::StatusCode;
-use axum::http::header::{CACHE_CONTROL, CONTENT_TYPE};
+use axum::http::header::{CACHE_CONTROL, CONTENT_TYPE, REFERER, SET_COOKIE};
+use axum::http::{HeaderMap, StatusCode};
 use axum::response::{Html, IntoResponse, Redirect, Response};
 use chrono::{DateTime, Utc};
 use rand::seq::IndexedRandom;
@@ -11,7 +11,7 @@ use sqlx::SqlitePool;
 use std::collections::HashMap;
 
 use super::auth::Provider;
-use super::{AppResult, AppState, Ctx, render};
+use super::{AppResult, AppState, Ctx, LANG_COOKIE, render};
 use crate::changelog::{self, Release};
 use crate::db::{self, Picture};
 use crate::game::{self, Edition, Formula, Phase};
@@ -513,6 +513,37 @@ pub async fn rename(ctx: Ctx, State(state): State<AppState>, Form(form): Form<Re
         "/me?renamed=1"
     };
     Ok(Redirect::to(target).into_response())
+}
+
+// ---------- language ----------
+
+#[derive(Deserialize)]
+pub struct LanguageForm {
+    lang: String,
+}
+
+/// Remembers the language picked in the footer, then goes back to the page it was picked on.
+pub async fn set_language(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Form(form): Form<LanguageForm>,
+) -> Response {
+    let Some(t) = Tr::from_code(&form.lang) else {
+        return StatusCode::BAD_REQUEST.into_response();
+    };
+    let secure = if state.config.secure_cookies() { "; Secure" } else { "" };
+    let cookie = format!(
+        "{LANG_COOKIE}={}; Path=/; Max-Age=31536000; SameSite=Lax; HttpOnly{secure}",
+        t.lang
+    );
+    // Only a path on this site: "//other.site" would be an open redirect.
+    let back = headers
+        .get(REFERER)
+        .and_then(|v| v.to_str().ok())
+        .and_then(|r| r.strip_prefix(state.config.base_url.as_str()))
+        .filter(|path| path.starts_with('/') && !path.starts_with("//") && !path.starts_with("/\\"))
+        .unwrap_or("/");
+    ([(SET_COOKIE, cookie)], Redirect::to(back)).into_response()
 }
 
 // ---------- about ----------

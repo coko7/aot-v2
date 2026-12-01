@@ -10,11 +10,11 @@ use askama::Template;
 use axum::Router;
 use axum::extract::{FromRequestParts, Request, State};
 use axum::http::header::{
-    ACCEPT_LANGUAGE, CACHE_CONTROL, CONTENT_SECURITY_POLICY, ORIGIN, REFERRER_POLICY, STRICT_TRANSPORT_SECURITY,
-    X_CONTENT_TYPE_OPTIONS,
+    ACCEPT_LANGUAGE, CACHE_CONTROL, CONTENT_SECURITY_POLICY, COOKIE, ORIGIN, REFERRER_POLICY,
+    STRICT_TRANSPORT_SECURITY, X_CONTENT_TYPE_OPTIONS,
 };
 use axum::http::request::Parts;
-use axum::http::{HeaderValue, Method, StatusCode};
+use axum::http::{HeaderMap, HeaderValue, Method, StatusCode};
 use axum::middleware::{self, Next};
 use axum::response::{Html, IntoResponse, Response};
 use axum::routing::{get, post};
@@ -123,6 +123,7 @@ pub fn router(state: AppState, store: SqliteStore) -> Router {
         .route("/leaderboard", get(pages::leaderboard))
         .route("/about", get(pages::about))
         .route("/changelog", get(pages::changelog))
+        .route("/lang", post(pages::set_language))
         .route("/me", get(pages::profile))
         .route("/me/name", post(pages::rename))
         .route("/login", get(auth::login_page).post(auth::login))
@@ -180,6 +181,18 @@ async fn check_origin(State(state): State<AppState>, req: Request, next: Next) -
     next.run(req).await
 }
 
+/// The language picked in the footer, remembered for a year. It wins over the browser's `Accept-Language`.
+pub const LANG_COOKIE: &str = "aot_lang";
+
+fn lang_cookie(headers: &HeaderMap) -> Option<&str> {
+    headers
+        .get_all(COOKIE)
+        .iter()
+        .filter_map(|v| v.to_str().ok())
+        .flat_map(|v| v.split(';'))
+        .find_map(|c| c.trim().strip_prefix(LANG_COOKIE)?.strip_prefix('='))
+}
+
 /// Per-request context every page needs: language, logged-in user, session.
 pub struct Ctx {
     pub t: Tr,
@@ -194,7 +207,9 @@ impl FromRequestParts<AppState> for Ctx {
         let session = Session::from_request_parts(parts, state)
             .await
             .map_err(|(_, msg)| anyhow::anyhow!(msg))?;
-        let t = Tr::from_accept_language(parts.headers.get(ACCEPT_LANGUAGE).and_then(|v| v.to_str().ok()));
+        let t = lang_cookie(&parts.headers).and_then(Tr::from_code).unwrap_or_else(|| {
+            Tr::from_accept_language(parts.headers.get(ACCEPT_LANGUAGE).and_then(|v| v.to_str().ok()))
+        });
         let mut user = match session.get::<i64>(USER_ID_KEY).await? {
             Some(id) => db::user_by_id(&state.pool, id).await?,
             None => None,

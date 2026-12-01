@@ -1,5 +1,6 @@
 title = "Advent of Time"
 check_point_system = "Check point system"
+language = "English" # this language's own name, for the language picker
 
 [edition]
 y2025 = "Sweden 2025 edition"

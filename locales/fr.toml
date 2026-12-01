@@ -1,5 +1,6 @@
 title = "Advent of Time"
 check_point_system = "Calcul du score"
+language = "Français" # le nom de cette langue dans cette langue, pour le choix de la langue
 
 [edition]
 y2025 = "Édition Stockholm 2025"

@@ -16,7 +16,14 @@
         <a id="link-go-home" href="/">/home <span aria-hidden="true">&#xF015;</span></a>
         {% endblock %}
 
-        <footer id="version"><a href="/changelog">v{{ crate::changelog::VERSION }} · {{ t.get("changelog.whats_new") }}</a></footer>
+        <footer id="version">
+            <a href="/changelog">v{{ crate::changelog::VERSION }} · {{ t.get("changelog.whats_new") }}</a>
+            <form id="language" method="post" action="/lang">
+                {%- for (code, name) in crate::i18n::languages() %}
+                {% if code == t.lang %}<b lang="{{ code }}" aria-current="true">{{ name }}</b>{% else %}<button class="link" name="lang" value="{{ code }}" lang="{{ code }}">{{ name }}</button>{% endif %}
+                {%- endfor %}
+            </form>
+        </footer>
 
         {% block scripts %}{% endblock %}
     </body>
