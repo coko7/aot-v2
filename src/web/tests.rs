@@ -438,6 +438,20 @@ async fn password_change_logs_out_old_sessions() {
 }
 
 #[tokio::test]
+async fn deleted_user_session_does_not_log_in_the_next_user() {
+    let (app, pool) = app_with_pool(game::current().starts_at).await;
+    let old = signup(&app, "alice").await;
+    let alice = db::users(&pool).await.unwrap().remove(0);
+    db::delete_user(&pool, alice.id).await.unwrap();
+    std::thread::sleep(std::time::Duration::from_millis(2)); // revocation compares milliseconds
+
+    let bob = signup(&app, "bob").await;
+    assert_eq!(db::users(&pool).await.unwrap()[0].id, alice.id, "SQLite reused the id");
+    assert_eq!(get(&app, "/me", Some(&old)).await.location(), "/login");
+    assert_eq!(get(&app, "/me", Some(&bob)).await.status, StatusCode::OK);
+}
+
+#[tokio::test]
 async fn unknown_session_cookie_stores_nothing() {
     let (app, pool) = app_with_pool(game::current().starts_at).await;
     let fake = format!("aot_session={}", tower_sessions::session::Id::default());

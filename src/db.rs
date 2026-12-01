@@ -127,6 +127,8 @@ pub fn is_identity_taken(err: &anyhow::Error) -> bool {
 }
 
 /// Creates a user with a random unique display name. Fails if the identity already exists.
+/// SQLite reuses the highest id after a delete: `sessions_revoked_at` logs out any session left over
+/// from a deleted user who had the same id.
 pub async fn create_user(
     pool: &SqlitePool,
     provider: &str,
@@ -136,8 +138,8 @@ pub async fn create_user(
 ) -> anyhow::Result<User> {
     for _ in 0..100 {
         let result = sqlx::query_as(concat!(
-            "INSERT INTO users (name, provider, subject, account_name, password_hash, created_at)
-             VALUES (?, ?, ?, ?, ?, ?) RETURNING ",
+            "INSERT INTO users (name, provider, subject, account_name, password_hash, created_at, sessions_revoked_at)
+             VALUES (?, ?, ?, ?, ?, ?, ?) RETURNING ",
             user_cols!(),
             ""
         ))
@@ -147,6 +149,7 @@ pub async fn create_user(
         .bind(account_name)
         .bind(password_hash)
         .bind(Utc::now())
+        .bind(Utc::now().timestamp_millis())
         .fetch_one(pool)
         .await;
         match result {
@@ -186,6 +189,22 @@ pub async fn rename(pool: &SqlitePool, id: i64, name: &str) -> sqlx::Result<bool
         Err(e) if is_unique_violation_on(&e, "users.name") => Ok(false),
         other => other.map(|_| true),
     }
+}
+
+/// Deletes the user and all their guesses. Returns the number of guesses deleted.
+pub async fn delete_user(pool: &SqlitePool, id: i64) -> sqlx::Result<u64> {
+    let mut tx = pool.begin().await?;
+    let guesses = sqlx::query("DELETE FROM guesses WHERE user_id = ?")
+        .bind(id)
+        .execute(&mut *tx)
+        .await?
+        .rows_affected();
+    sqlx::query("DELETE FROM users WHERE id = ?")
+        .bind(id)
+        .execute(&mut *tx)
+        .await?;
+    tx.commit().await?;
+    Ok(guesses)
 }
 
 /// Also logs out every existing session of this user.
