@@ -1,14 +1,25 @@
 # Release notes for players, shown at /changelog. Newest release first.
 #
-# Until launch, the version stays 2.0.0: a change players can see adds a note to the 2.0.0 release below.
-# At launch, the `v2.0.0` tag is moved to the deployed commit.
-#
-# After launch, a change players can see adds a release here AND bumps `version` in Cargo.toml, in the same PR:
-# minor for features (2.1.0), patch for fixes (2.0.1). Internal changes get neither.
-# Once the PR is merged, CI tags the commit `v<version>`.
+# Feature and fix PRs don't touch this file or the version. Right before a deploy, one release PR bumps `version`
+# in Cargo.toml (minor if it ships a feature, patch for fixes only) and adds a release here with the notes of the
+# PRs merged since the last tag. Once merged, CI tags the commit `v<version>`.
 #
 # `date` is the day players get it. Write what changed for them, not how it was built.
 # `en` is required. A missing language shows the English notes.
+
+[[release]]
+version = "2.1.0"
+date = 2026-12-01
+en = [
+    "Pick your language at the bottom of any page. Your choice is remembered on this browser.",
+    "About page: which tools you may use (research yes, AI no), and please no spoilers.",
+    "About page: click a section title to get a link to that section, handy to share.",
+]
+fr = [
+    "Choisis ta langue en bas de n'importe quelle page. Ton choix est retenu sur ce navigateur.",
+    "Page À propos : les outils autorisés (recherche oui, IA non), et pas de spoilers s'il te plaît.",
+    "Page À propos : clique sur le titre d'une section pour obtenir un lien vers elle, pratique pour la partager.",
+]
 
 [[release]]
 version = "2.0.0"
