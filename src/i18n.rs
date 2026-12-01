@@ -56,6 +56,14 @@ impl Tr {
             .unwrap_or("[missing translation]")
     }
 
+    /// The language with this code, if it is supported.
+    pub fn from_code(code: &str) -> Option<Self> {
+        CATALOG_SOURCES
+            .iter()
+            .find(|(l, _)| *l == code)
+            .map(|(lang, _)| Self { lang })
+    }
+
     /// Picks the first supported language of an `Accept-Language` header (browsers list them by preference).
     pub fn from_accept_language(header: Option<&str>) -> Self {
         let lang = header
@@ -69,6 +77,14 @@ impl Tr {
             .unwrap_or("en");
         Self { lang }
     }
+}
+
+/// Every supported language as (code, own name), for the language picker.
+pub fn languages() -> Vec<(&'static str, &'static str)> {
+    CATALOG_SOURCES
+        .iter()
+        .map(|(lang, _)| (*lang, Tr { lang }.get("language")))
+        .collect()
 }
 
 #[cfg(test)]

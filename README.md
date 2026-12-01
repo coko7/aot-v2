@@ -153,12 +153,14 @@ The rules above apply from the first change after launch.
 
 ## Adding a language
 
-1. Copy `locales/en.toml` to `locales/<lang>.toml` and translate it. A test fails if a key is missing.
+1. Copy `locales/en.toml` to `locales/<lang>.toml` and translate it, `language` included (the language's own name,
+   shown in the footer picker). A test fails if a key is missing.
 2. Add the file to `CATALOG_SOURCES` in [src/i18n.rs](src/i18n.rs).
 3. Add `templates/about_<lang>.html` and a branch for it in `templates/about.html`.
 4. Optionally add `<lang> = [...]` notes to the releases in `changelog.toml`. Without them, the English notes show.
 
-The language is picked from the browser's `Accept-Language` header, falling back to English.
+Players pick a language in the footer of every page; the choice is kept for a year in the `aot_lang` cookie.
+Without that cookie, the language comes from the browser's `Accept-Language` header, falling back to English.
 
 ## License
 

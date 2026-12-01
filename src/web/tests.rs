@@ -551,3 +551,66 @@ async fn duplicate_identity_is_recognised() {
         .unwrap_err();
     assert!(db::is_identity_taken(&err), "{err:#}");
 }
+
+#[tokio::test]
+async fn language_picker_wins_over_the_browser_language() {
+    let app = app_at(game::current().starts_at).await;
+    let send = |req: axum::http::request::Builder, body: &str| {
+        let req = req.body(Body::from(body.to_owned())).unwrap();
+        async { app.clone().oneshot(req).await.unwrap() }
+    };
+    let pick = |lang: &str, referer: &str| {
+        let req = Request::builder()
+            .method("POST")
+            .uri("/lang")
+            .header(header::CONTENT_TYPE, "application/x-www-form-urlencoded")
+            .header(header::ORIGIN, BASE_URL)
+            .header(header::REFERER, referer);
+        send(req, &format!("lang={lang}"))
+    };
+
+    let res = pick("fr", &format!("{BASE_URL}/day/3?edition=2025")).await;
+    assert_eq!(res.status(), StatusCode::SEE_OTHER);
+    assert_eq!(
+        res.headers()[header::LOCATION],
+        "/day/3?edition=2025",
+        "back to the same page"
+    );
+    let cookie = res.headers()[header::SET_COOKIE].to_str().unwrap();
+    assert!(
+        cookie.starts_with("aot_lang=fr;") && cookie.contains("Max-Age=31536000"),
+        "{cookie}"
+    );
+
+    let home = |cookie: &str| {
+        let req = Request::builder()
+            .uri("/")
+            .header(header::ACCEPT_LANGUAGE, "en-GB,en;q=0.9")
+            .header(header::COOKIE, cookie);
+        send(req, "")
+    };
+    let body = |res: Response| async {
+        String::from_utf8(to_bytes(res.into_body(), usize::MAX).await.unwrap().to_vec()).unwrap()
+    };
+    let fr = body(home("aot_session=x; aot_lang=fr").await).await;
+    assert!(
+        fr.contains(r#"<html lang="fr">"#),
+        "the cookie wins over Accept-Language"
+    );
+    assert!(fr.contains(r#"<b lang="fr" aria-current="true">Français</b>"#));
+    assert!(fr.contains(r#"<button class="link" name="lang" value="en" lang="en">English</button>"#));
+    let en = body(home("aot_lang=xx").await).await;
+    assert!(
+        en.contains(r#"<html lang="en">"#),
+        "an unknown cookie value falls back to the browser"
+    );
+
+    assert_eq!(pick("xx", BASE_URL).await.status(), StatusCode::BAD_REQUEST);
+    for referer in [
+        format!("{BASE_URL}//evil.example/x"),
+        "https://evil.example/x".into(),
+        String::new(),
+    ] {
+        assert_eq!(pick("en", &referer).await.headers()[header::LOCATION], "/", "{referer}");
+    }
+}
