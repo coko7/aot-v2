@@ -11,12 +11,6 @@
 # `en` is required. A missing language shows the English notes.
 
 [[release]]
-version = "2.0.1"
-date = 2026-12-01
-en = ["About page: which tools you may use (research yes, AI no), and please no spoilers."]
-fr = ["Page À propos : les outils autorisés (recherche oui, IA non), et pas de spoilers s'il te plaît."]
-
-[[release]]
 version = "2.0.0"
 date = 2026-12-01
 en = [
