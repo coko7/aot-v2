@@ -142,14 +142,12 @@ From cron, add `-T` (no terminal) and escape `%`: `docker compose exec -T aot ao
 
 Players see the version in the footer of every page, and the release notes at `/changelog`.
 
-- A PR with a change players can see adds a release at the top of [changelog.toml](changelog.toml) **and** bumps
-  `version` in `Cargo.toml`: minor for features (2.1.0), patch for fixes (2.0.1). A test fails if the two disagree.
-- Internal changes (refactors, logs, CI) get neither.
-- Once merged, CI tags the commit `v<version>`. Deploy tags, not `main`.
-
-**Until launch** the version stays `2.0.0`: visible changes add a note to the 2.0.0 release instead of bumping.
-At launch, move the tag to the deployed commit: `git tag -f v2.0.0 <commit> && git push -f origin v2.0.0`.
-The rules above apply from the first change after launch.
+- Feature and fix PRs leave the version and [changelog.toml](changelog.toml) alone. A PR with a change players can
+  see writes its changelog note, in English and French, in its description.
+- Right before a deploy, one release PR (`chore(release): X.Y.Z`) bumps `version` in `Cargo.toml` (minor if it
+  ships a feature, patch for fixes only) and adds one release at the top of `changelog.toml` with the notes of the
+  PRs merged since the last tag, dated the deploy day. A test fails if the two versions disagree.
+- Once merged, CI tags the commit `vX.Y.Z`. Deploy that tag.
 
 ## Adding a language
 
