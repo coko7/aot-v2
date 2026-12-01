@@ -11,6 +11,12 @@
 # `en` is required. A missing language shows the English notes.
 
 [[release]]
+version = "2.1.0"
+date = 2026-12-01
+en = ["About page: click a section title to get a link to that section, handy to share."]
+fr = ["Page À propos : clique sur le titre d'une section pour obtenir un lien vers elle, pratique pour la partager."]
+
+[[release]]
 version = "2.0.1"
 date = 2026-12-01
 en = ["About page: which tools you may use (research yes, AI no), and please no spoilers."]

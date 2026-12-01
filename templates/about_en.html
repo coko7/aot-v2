@@ -4,7 +4,7 @@
 
 <main>
     <div class="faq-section">
-        <h2>📷 The Game</h2>
+        <h2 id="faq-game"><a href="#faq-game">📷 The Game</a></h2>
         <p>
             The <b>Advent of Time</b> <i>"Guess what time it is in Europe"</i> game takes place from the 1st to the 25th of December. <br/>
             Every day, a new picture will be unlocked. Each picture shows a place somewhere in Europe. <br/>
@@ -14,7 +14,7 @@
     </div>
 
     <div class="faq-section">
-        <h2>🖼️ Pictures</h2>
+        <h2 id="faq-pictures"><a href="#faq-pictures">🖼️ Pictures</a></h2>
         <p>
             The picture for any given day will always unlock at 6:00 a.m (CET / UTC+1). <br/>
             The pictures are real photos taken all around Europe. <br/>
@@ -23,7 +23,7 @@
     </div>
 
     <div class="faq-section">
-        <h2>🤔 Guessing</h2>
+        <h2 id="faq-guessing"><a href="#faq-guessing">🤔 Guessing</a></h2>
         <p>
             To guess, pick a time slot (HH:mm) using the input box below the picture. <br/>
             The time to guess is the <b>local time where the photo was taken</b>. There is no time zone conversion: a photo taken at 14:30 in Lisbon is 14:30, a photo taken at 14:30 in Helsinki is 14:30 too. <br/>
@@ -34,13 +34,13 @@
     </div>
 
     <div class="faq-section">
-        <h2>🔍 Can I use tools?</h2>
+        <h2 id="faq-tools"><a href="#faq-tools">🔍 Can I use tools?</a></h2>
         <p>
             Yes, research is part of the game: maps, Street View, sun position calculators, reverse image search... all fine. <br/>
             The one exception: <b>no AI</b>. Don't ask an AI to analyse the picture or to guess the time for you. <br/>
             Don't bother looking for metadata either: the pictures have none.
         </p>
-        <h3>🤐 No spoilers</h3>
+        <h3 id="faq-no-spoilers"><a href="#faq-no-spoilers">🤐 No spoilers</a></h3>
         <p>
             Talking about the pictures with other players is fine. But once you have guessed, keep the real time and your guess
             to yourself around players who haven't guessed that picture yet. <br/>
@@ -48,8 +48,8 @@
         </p>
     </div>
 
-    <div class="faq-section" id="faq-point-system">
-        <h2>💯 Point system</h2>
+    <div class="faq-section">
+        <h2 id="faq-point-system"><a href="#faq-point-system">💯 Point system</a></h2>
         <p>Points are awarded based on how close your guess is to the real time the picture was taken:</p>
         <math display="block">
             <mtext>points</mtext><mo>=</mo><mn>{{ max_points }}</mn><mo>×</mo>
@@ -66,7 +66,7 @@
             <tr><td>{{ diff }}</td><td>{{ points }} ⭐</td></tr>
             {% endfor %}
         </table>
-        <h3>🌅 Same-day bonus</h3>
+        <h3 id="faq-same-day-bonus"><a href="#faq-same-day-bonus">🌅 Same-day bonus</a></h3>
         <p>
             Guess before the next picture unlocks and you get <b>{{ bonus }}</b> extra points, however good your guess is. Playing every day pays off! <br/>
             The maximum final score is <b>{{ max_total }}</b> ⭐.
@@ -74,7 +74,7 @@
     </div>
 
     <div class="faq-section">
-        <h2>👤 Accounts</h2>
+        <h2 id="faq-accounts"><a href="#faq-accounts">👤 Accounts</a></h2>
         <p>
             You can log in with Discord, GitHub or Microsoft, or create an account with an email and a password. <br/>
             Other players never see your account or your email: everyone plays under a random name like <i>brave-badger</i>, which you can change on your profile. <br/>
@@ -84,12 +84,12 @@
     </div>
 
     <div class="faq-section">
-        <h2>🎁 Do we get anything for winning?</h2>
+        <h2 id="faq-prizes"><a href="#faq-prizes">🎁 Do we get anything for winning?</a></h2>
         <p>Maybe? Probably? I will see...</p>
     </div>
 
     <div class="faq-section">
-        <h2>🚀 How much Quantum computing power is required to run this site?</h2>
+        <h2 id="faq-tech"><a href="#faq-tech">🚀 How much Quantum computing power is required to run this site?</a></h2>
         <p>
             This is plain HTML rendered on the server, CSS <i>and a tiny bit of vanilla JavaScript</i> for the countdown.<br/>
             No front-end framework, no bullshit. Served by a <a href="https://rust-lang.org/">rusty</a> web server built with <a href="https://github.com/tokio-rs/axum">axum</a>, with a SQLite database.<br/>
@@ -100,7 +100,7 @@
     </div>
 
     <div class="faq-section">
-        <h2>💀 Can I crash this site?</h2>
+        <h2 id="faq-crash"><a href="#faq-crash">💀 Can I crash this site?</a></h2>
         <p>
             Harder than last year, but please <b>DO NOT</b> try to take down this instance. <br/>
             I can't guarantee I will get the site back up right away and it might ruin the experience for other players.<br/>
@@ -109,7 +109,7 @@
     </div>
 
     <div class="faq-section">
-        <h2>✨ Credits</h2>
+        <h2 id="faq-credits"><a href="#faq-credits">✨ Credits</a></h2>
         <p>
             This year's pictures were taken by me, with my phone, all around Europe. <br/>
             Thanks again to the friend who provided last year's pictures of Sweden!
