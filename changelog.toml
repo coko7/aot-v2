@@ -8,6 +8,12 @@
 # `en` is required. A missing language shows the English notes.
 
 [[release]]
+version = "2.2.0"
+date = 2026-12-02
+en = ["When the game ends, the home page shows the top 3 players."]
+fr = ["À la fin du jeu, la page d'accueil affiche les 3 meilleurs joueurs."]
+
+[[release]]
 version = "2.1.0"
 date = 2026-12-01
 en = [
