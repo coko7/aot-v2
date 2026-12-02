@@ -90,3 +90,19 @@ a.day-link.disabled {
     padding: 1em;
     border: 1px solid var(--accent-color);
 }
+
+/* Top 3 on the home page once the game is over */
+#podium {
+    list-style: none;
+    padding: 0;
+    font-size: 1.2rem;
+}
+
+#podium li {
+    margin: 0.5em 0;
+}
+
+#podium .podium-score {
+    color: var(--text-color);
+    font-size: 1rem;
+}

@@ -20,7 +20,7 @@ world = "World"
 next_unlock = "Next picture unlocks in"
 starts_in = "The game starts in"
 game_ends_soon_text = "The game will end on December 25th, 11:59 p.m (CET / UTC+1).<br/>After this time, the final scores will be frozen."
-game_over_text = "The game has ended! Thank you for playing this year's edition!<br/>Congrats to this year's top player:"
+game_over_text = "The game has ended! Thank you for playing this year's edition!<br/>Congrats to this year's top players:"
 
 [day]
 title = "Day {day}"

@@ -203,6 +203,54 @@ async fn game_over_reveals_answers_and_blocks_guesses() {
 }
 
 #[tokio::test]
+async fn game_over_shows_the_top_3() {
+    let edition = game::current();
+    let (app, pool) = app_with_pool(edition.ends_at + Duration::hours(1)).await;
+    let mut players = vec![];
+    // minutes off the 10:00 answer; the hidden player is best but stays off the podium
+    for (login, off, hidden) in [
+        ("ann", 30, false),
+        ("hid", 0, true),
+        ("bea", 10, false),
+        ("cid", 60, false),
+        ("dan", 90, false),
+    ] {
+        let user = db::create_user(&pool, "password", login, login, None).await.unwrap();
+        db::insert_guess(&pool, user.id, edition.year, 1, 10 * 60 + off, edition.starts_at)
+            .await
+            .unwrap();
+        db::set_hidden(&pool, user.id, hidden).await.unwrap();
+        players.push(user.name);
+    }
+    let [ann, hid, bea, cid, dan] = players.try_into().unwrap();
+
+    let home = get(&app, "/", None).await.body;
+    let podium = &home[home.find(r#"<ol id="podium">"#).expect("podium")..];
+    let podium = &podium[..podium.find("</ol>").unwrap()];
+    let at = |name: &str| podium.find(name);
+    assert!(
+        podium.contains(&format!(r#"<span id="winner-span">{bea}</span>"#)),
+        "{podium}"
+    );
+    assert!(
+        at(&bea) < at(&ann) && at(&ann) < at(&cid),
+        "leaderboard order: {podium}"
+    );
+    assert_eq!(
+        (at(&hid), at(&dan)),
+        (None, None),
+        "hidden players and 4th place stay off"
+    );
+    assert_eq!(podium.matches("<li>").count(), 3);
+
+    let running = app_at(edition.starts_at).await;
+    assert!(
+        !get(&running, "/", None).await.body.contains("podium"),
+        "nothing before the end"
+    );
+}
+
+#[tokio::test]
 async fn picture_is_served_once_unlocked() {
     let app = app_at(game::current().starts_at).await;
     let reply = get(&app, "/day/1/picture", None).await;

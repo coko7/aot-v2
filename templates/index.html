@@ -26,8 +26,12 @@
 {% if over %}
 <div id="important-game-msg">
     <p>{{ t.get("index.game_over_text")|safe }}</p>
-    {% if let Some(winner) = winner %}
-    <p><span id="winner-span">{{ winner }}</span></p>
+    {% if !podium.is_empty() %}
+    <ol id="podium">
+        {% for (medal, s) in podium %}
+        <li><span aria-hidden="true">{{ medal }}</span> {% if loop.first %}<span id="winner-span">{{ s.name }}</span>{% else %}{{ s.name }}{% endif %} <span class="podium-score">{{ s.total }} <span aria-hidden="true">&#xF005;</span></span></li>
+        {% endfor %}
+    </ol>
     {% endif %}
 </div>
 {% endif %}
