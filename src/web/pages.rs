@@ -77,7 +77,8 @@ struct IndexPage {
     countdown_secs: Option<i64>,
     ends_soon: bool,
     over: bool,
-    winner: Option<String>,
+    /// The top 3 once the game is over, in leaderboard order, each with its medal.
+    podium: Vec<(&'static str, Standing)>,
 }
 
 pub async fn index(ctx: Ctx, State(state): State<AppState>) -> AppResult {
@@ -120,14 +121,11 @@ pub async fn index(ctx: Ctx, State(state): State<AppState>) -> AppResult {
         Phase::Running => ("index.next_unlock", edition.next_unlock(now)),
         Phase::Over => ("index.next_unlock", None),
     };
-    let winner = if phase == Phase::Over {
-        standings(&state.pool, edition)
-            .await?
-            .into_iter()
-            .find(|s| !s.hidden)
-            .map(|s| s.name)
+    let podium = if phase == Phase::Over {
+        let top = standings(&state.pool, edition).await?.into_iter().filter(|s| !s.hidden);
+        ["🥇", "🥈", "🥉"].into_iter().zip(top).collect()
     } else {
-        None
+        vec![]
     };
     let name = ctx.user.as_ref().map_or(ctx.t.get("index.world"), |u| u.name.as_str());
 
@@ -141,7 +139,7 @@ pub async fn index(ctx: Ctx, State(state): State<AppState>) -> AppResult {
         countdown_secs: countdown_to.map(|t| (t - now).num_seconds()),
         ends_soon: phase == Phase::Running && edition.ends_at - now <= chrono::Duration::days(5),
         over: phase == Phase::Over,
-        winner,
+        podium,
     })
 }
 

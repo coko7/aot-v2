@@ -20,7 +20,7 @@ world = "le monde"
 next_unlock = "Temps restant avant la prochaine photo :"
 starts_in = "Le jeu commence dans"
 game_ends_soon_text = "Le jeu prendra fin le 25 Décembre à 23:59 (CET / UTC+1).<br/>Après ça, les scores finaux seront gelés."
-game_over_text = "Le jeu est terminé ! Merci d'avoir joué à cette édition de l'AOT !<br/>Félicitations au gagnant de cette année :"
+game_over_text = "Le jeu est terminé ! Merci d'avoir joué à cette édition de l'AOT !<br/>Félicitations aux meilleurs joueurs de cette année :"
 
 [day]
 title = "Jour {day}"
