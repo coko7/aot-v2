@@ -1,6 +1,6 @@
 //! SQLite access. Every query lives here.
 
-use anyhow::bail;
+use anyhow::{Context, bail};
 use chrono::{DateTime, Utc};
 use sqlx::SqlitePool;
 use sqlx::sqlite::{SqliteConnectOptions, SqliteJournalMode, SqlitePoolOptions};
@@ -10,9 +10,12 @@ use std::time::Duration;
 use crate::names;
 
 pub async fn connect(data_dir: &Path) -> anyhow::Result<SqlitePool> {
-    std::fs::create_dir_all(data_dir.join("pictures"))?;
+    const WRITABLE: &str = "the data folder must be writable by the user running aot (uid 1000 in Docker)";
+    let pictures = data_dir.join("pictures");
+    std::fs::create_dir_all(&pictures).with_context(|| format!("cannot create {}: {WRITABLE}", pictures.display()))?;
+    let db_file = data_dir.join("aot.db");
     let options = SqliteConnectOptions::new()
-        .filename(data_dir.join("aot.db"))
+        .filename(&db_file)
         .create_if_missing(true)
         .journal_mode(SqliteJournalMode::Wal)
         .busy_timeout(Duration::from_secs(5))
@@ -20,7 +23,8 @@ pub async fn connect(data_dir: &Path) -> anyhow::Result<SqlitePool> {
     let pool = SqlitePoolOptions::new()
         .max_connections(8)
         .connect_with(options)
-        .await?;
+        .await
+        .with_context(|| format!("cannot open {}: {WRITABLE}", db_file.display()))?;
     sqlx::migrate!().run(&pool).await?;
     Ok(pool)
 }
