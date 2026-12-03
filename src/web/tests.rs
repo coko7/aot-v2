@@ -237,7 +237,7 @@ async fn game_over_shows_the_top_3() {
         db::insert_guess(&pool, user.id, edition.year, 1, 10 * 60 + off, edition.starts_at)
             .await
             .unwrap();
-        db::set_hidden(&pool, user.id, hidden).await.unwrap();
+        db::set_hidden(&pool, user.id, edition.year, hidden).await.unwrap();
         players.push(user.name);
     }
     let [ann, hid, bea, cid, dan] = players.try_into().unwrap();
@@ -405,6 +405,44 @@ async fn players_can_rename_themselves() {
     // The email is separate from the display name.
     let login = post(&app, "/login", None, "email=alice@example.com&password=secretpass").await;
     assert_eq!(login.status, StatusCode::SEE_OTHER);
+}
+
+#[tokio::test]
+async fn players_are_hidden_per_edition() {
+    let edition = game::current();
+    let (app, pool) = app_with_pool(edition.starts_at + Duration::hours(1)).await;
+    let ann = db::create_user(&pool, "password", "ann", "ann", None).await.unwrap();
+    for (year, at) in [
+        (2025, game::edition(2025).unwrap().starts_at),
+        (edition.year, edition.starts_at),
+    ] {
+        let picture = db::Picture {
+            edition: year,
+            day: 1,
+            file: format!("{year}.jpg"),
+            answer_minutes: 9 * 60,
+            date_hint: String::new(),
+            location_hint: String::new(),
+        };
+        db::upsert_picture(&pool, &picture).await.unwrap();
+        db::insert_guess(&pool, ann.id, year, 1, 9 * 60, at).await.unwrap();
+    }
+    db::set_hidden(&pool, ann.id, 2025, true).await.unwrap();
+    let shown = |uri: &'static str| {
+        let app = app.clone();
+        let name = ann.name.clone();
+        async move { get(&app, uri, None).await.body.contains(&name) }
+    };
+
+    assert!(!shown("/leaderboard?edition=2025").await, "hidden in 2025");
+    assert!(
+        shown("/leaderboard?edition=2025&hidden=1").await,
+        "listed with the hidden players"
+    );
+    assert!(shown("/leaderboard").await, "still shown this year");
+
+    db::set_hidden(&pool, ann.id, 2025, false).await.unwrap();
+    assert!(shown("/leaderboard?edition=2025").await, "shown again");
 }
 
 #[tokio::test]

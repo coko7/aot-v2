@@ -65,10 +65,20 @@ pub enum PictureCmd {
 pub enum UserCmd {
     /// List all users.
     List,
-    /// Hide a user from the leaderboard.
-    Hide { name: String },
-    /// Show a hidden user on the leaderboard again.
-    Unhide { name: String },
+    /// Hide a user from one edition's leaderboard.
+    Hide {
+        name: String,
+        /// Edition year (default: current edition).
+        #[arg(long)]
+        edition: Option<i32>,
+    },
+    /// Show a hidden user on one edition's leaderboard again.
+    Unhide {
+        name: String,
+        /// Edition year (default: current edition).
+        #[arg(long)]
+        edition: Option<i32>,
+    },
     /// Change a user's public name.
     Rename { name: String, new_name: String },
     /// Give a password account a new random password and print it.
@@ -275,22 +285,32 @@ pub async fn user(cmd: UserCmd, pool: &SqlitePool) -> anyhow::Result<()> {
     match cmd {
         UserCmd::List => {
             println!(
-                "{:>4}  {:<24} {:<10} {:<30} hidden",
+                "{:>4}  {:<24} {:<10} {:<30} hidden in",
                 "id", "name", "provider", "account"
             );
+            let hidden = db::hidden_players(pool).await?;
             for u in db::users(pool).await? {
+                let years: Vec<String> = hidden
+                    .iter()
+                    .filter(|&&(id, _)| id == u.id)
+                    .map(|(_, year)| year.to_string())
+                    .collect();
                 println!(
                     "{:>4}  {:<24} {:<10} {:<30} {}",
                     u.id,
                     u.name,
                     u.provider,
                     u.account_name,
-                    if u.hidden { "yes" } else { "" }
+                    years.join(", ")
                 );
             }
         }
-        UserCmd::Hide { name } => db::set_hidden(pool, find(name).await?.id, true).await?,
-        UserCmd::Unhide { name } => db::set_hidden(pool, find(name).await?.id, false).await?,
+        UserCmd::Hide { name, edition } => {
+            db::set_hidden(pool, find(name).await?.id, edition_arg(edition)?.year, true).await?
+        }
+        UserCmd::Unhide { name, edition } => {
+            db::set_hidden(pool, find(name).await?.id, edition_arg(edition)?.year, false).await?
+        }
         UserCmd::Rename { name, new_name } => {
             ensure!(
                 names::is_valid_name(&new_name),
@@ -631,10 +651,36 @@ mod tests {
             existing.name
         );
         assert_eq!(db::users(&pool).await.unwrap().len(), 2);
+        assert_eq!(
+            db::hidden_players(&pool).await.unwrap(),
+            [(existing.id, 2025)],
+            "hidden in the imported edition only"
+        );
 
         assert!(
             import_v1(args(), &config, &pool).await.is_err(),
             "a second import is refused"
         );
+    }
+
+    #[tokio::test]
+    async fn hide_defaults_to_the_current_edition() {
+        let pool = db::connect_memory().await;
+        let u = db::create_user(&pool, "password", "a@example.com", "a@example.com", None)
+            .await
+            .unwrap();
+        let hide = |edition| UserCmd::Hide {
+            name: u.name.clone(),
+            edition,
+        };
+        let unhide = |edition| UserCmd::Unhide {
+            name: u.name.clone(),
+            edition,
+        };
+        user(hide(None), &pool).await.unwrap();
+        user(hide(Some(2025)), &pool).await.unwrap();
+        user(unhide(None), &pool).await.unwrap();
+        assert_eq!(db::hidden_players(&pool).await.unwrap(), [(u.id, 2025)]);
+        assert!(user(hide(Some(1999)), &pool).await.is_err(), "unknown edition");
     }
 }

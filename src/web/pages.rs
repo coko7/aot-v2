@@ -8,7 +8,7 @@ use chrono::{DateTime, Utc};
 use rand::seq::IndexedRandom;
 use serde::Deserialize;
 use sqlx::SqlitePool;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use super::auth::Provider;
 use super::{AppResult, AppState, Ctx, LANG_COOKIE, render};
@@ -320,6 +320,12 @@ pub async fn standings(pool: &SqlitePool, edition: &Edition) -> anyhow::Result<V
         tally.guesses += 1;
         tally.last_guess_at = tally.last_guess_at.max(Some(g.created_at));
     }
+    let hidden: HashSet<i64> = db::hidden_players(pool)
+        .await?
+        .into_iter()
+        .filter(|&(_, year)| year == edition.year)
+        .map(|(id, _)| id)
+        .collect();
     let mut rows: Vec<Standing> = db::users(pool)
         .await?
         .into_iter()
@@ -335,7 +341,7 @@ pub async fn standings(pool: &SqlitePool, edition: &Edition) -> anyhow::Result<V
                 guesses,
                 total,
                 accuracy: (guesses > 0).then(|| base_sum / guesses as u32),
-                hidden: u.hidden || guesses == 0,
+                hidden: hidden.contains(&u.id) || guesses == 0,
                 last_guess_at,
             }
         })
