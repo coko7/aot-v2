@@ -106,7 +106,7 @@ answer, is refused once players have guessed it (`picture edit --time ... --forc
 
 ```console
 docker compose exec aot aot user list
-docker compose exec aot aot user hide <name>        # unhide <name>
+docker compose exec aot aot user hide <name> [--edition 2025]   # this year's leaderboard by default; unhide <name> [--edition YEAR]
 docker compose exec aot aot user rename <name> <new-name>
 docker compose exec aot aot user reset-password <name>   # prints a new random password
 docker compose exec aot aot user delete <name> --yes     # also deletes their guesses, in every edition

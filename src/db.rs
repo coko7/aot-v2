@@ -48,7 +48,6 @@ pub struct User {
     pub name: String,
     pub provider: String,
     pub account_name: String,
-    pub hidden: bool,
     /// Unix milliseconds; sessions logged in before this are no longer valid.
     pub sessions_revoked_at: Option<i64>,
 }
@@ -74,7 +73,7 @@ pub struct Guess {
 // Column lists as macros: sqlx only accepts SQL that is a literal, and concat! keeps it one.
 macro_rules! user_cols {
     () => {
-        "id, name, provider, account_name, hidden, sessions_revoked_at"
+        "id, name, provider, account_name, sessions_revoked_at"
     };
 }
 
@@ -173,13 +172,22 @@ pub async fn update_account_name(pool: &SqlitePool, id: i64, account_name: &str)
     Ok(())
 }
 
-pub async fn set_hidden(pool: &SqlitePool, id: i64, hidden: bool) -> sqlx::Result<()> {
-    sqlx::query("UPDATE users SET hidden = ? WHERE id = ?")
-        .bind(hidden)
-        .bind(id)
-        .execute(pool)
-        .await?;
+/// Hides a player from one edition's leaderboard, or shows them again.
+pub async fn set_hidden(pool: &SqlitePool, id: i64, edition: i32, hidden: bool) -> sqlx::Result<()> {
+    let sql = if hidden {
+        "INSERT OR IGNORE INTO hidden_players (user_id, edition) VALUES (?, ?)"
+    } else {
+        "DELETE FROM hidden_players WHERE user_id = ? AND edition = ?"
+    };
+    sqlx::query(sql).bind(id).bind(edition).execute(pool).await?;
     Ok(())
+}
+
+/// Every (user id, edition) a player is hidden from, oldest edition first.
+pub async fn hidden_players(pool: &SqlitePool) -> sqlx::Result<Vec<(i64, i32)>> {
+    sqlx::query_as("SELECT user_id, edition FROM hidden_players ORDER BY edition, user_id")
+        .fetch_all(pool)
+        .await
 }
 
 /// Returns false if another user already has this name (case-insensitive).
@@ -352,6 +360,7 @@ pub struct ImportUser {
     pub subject: String,
     pub name: String,
     pub account_name: String,
+    /// Hidden from this edition's leaderboard.
     pub hidden: bool,
     /// (day, guessed minutes, guessed at)
     pub guesses: Vec<(u32, u32, DateTime<Utc>)>,
@@ -395,14 +404,13 @@ pub async fn import_edition(
             None => {
                 let first_guess = u.guesses.iter().map(|g| g.2).min().unwrap_or_else(Utc::now);
                 let result = sqlx::query_scalar(
-                    "INSERT INTO users (name, provider, subject, account_name, hidden, created_at)
-                     VALUES (?, ?, ?, ?, ?, ?) RETURNING id",
+                    "INSERT INTO users (name, provider, subject, account_name, created_at)
+                     VALUES (?, ?, ?, ?, ?) RETURNING id",
                 )
                 .bind(&u.name)
                 .bind(&u.provider)
                 .bind(&u.subject)
                 .bind(&u.account_name)
-                .bind(u.hidden)
                 .bind(first_guess)
                 .fetch_one(&mut *tx)
                 .await;
@@ -417,6 +425,13 @@ pub async fn import_edition(
                 }
             }
         };
+        if u.hidden {
+            sqlx::query("INSERT INTO hidden_players (user_id, edition) VALUES (?, ?)")
+                .bind(id)
+                .bind(edition)
+                .execute(&mut *tx)
+                .await?;
+        }
         for (day, minutes, at) in &u.guesses {
             sqlx::query(
                 "INSERT INTO guesses (user_id, edition, day, guess_minutes, created_at) VALUES (?, ?, ?, ?, ?)",
