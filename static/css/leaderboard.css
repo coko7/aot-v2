@@ -12,7 +12,6 @@ table {
     margin: 2em 0;
     font-family: arial, sans-serif;
     border-collapse: collapse;
-    width: 30%;
 }
 
 table tr>td:first-child::before {
@@ -135,9 +134,21 @@ tr:nth-child(even) {
     .guesses {
         display: none;
     }
+
+    /* A name without hyphens can't wrap otherwise and pushes the table off the screen. */
+    td.username {
+        overflow-wrap: anywhere;
+    }
 }
 
 td.score,
 td.accuracy {
     white-space: nowrap;
+}
+
+/* Names are up to 24 characters: keep them on one line where there is room for it. */
+@media screen and (min-width: 651px) {
+    td.username {
+        white-space: nowrap;
+    }
 }
