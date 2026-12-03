@@ -8,6 +8,18 @@
 # `en` is required. A missing language shows the English notes.
 
 [[release]]
+version = "2.3.0"
+date = 2026-12-03
+en = [
+    "Day pages link to the previous and next day, handy to guess several days in a row.",
+    "Leaderboard: long names stay on one line on wide screens.",
+]
+fr = [
+    "Les pages des jours ont des liens vers le jour précédent et le suivant, pratique pour deviner plusieurs jours d'affilée.",
+    "Classement : les noms longs restent sur une seule ligne sur grand écran.",
+]
+
+[[release]]
 version = "2.2.0"
 date = 2026-12-02
 en = ["When the game ends, the home page shows the top 3 players."]
