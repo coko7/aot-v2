@@ -14,6 +14,13 @@
     {% endif %}
 </header>
 
+{% if prev.is_some() || next.is_some() %}
+<nav class="day-nav" aria-label="{{ t.get("day.nav") }}">
+    {% if let Some((d, label)) = prev %}<a href="/day/{{ d }}" rel="prev"><span aria-hidden="true">&#xF104;</span> {{ label }}</a>{% endif %}
+    {% if let Some((d, label)) = next %}<a href="/day/{{ d }}" rel="next">{{ label }} <span aria-hidden="true">&#xF105;</span></a>{% endif %}
+</nav>
+{% endif %}
+
 <div class="center">
     {% if let Some(notice) = notice %}<p class="notice" role="status">🎉 {{ notice }}</p>{% endif %}
     {% if let Some(error) = error %}<p class="error" role="alert">{{ error }}</p>{% endif %}

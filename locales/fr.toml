@@ -24,6 +24,7 @@ game_over_text = "Le jeu est terminé ! Merci d'avoir joué à cette édition de
 
 [day]
 title = "Jour {day}"
+nav = "Autres jours"
 already_guessed = "Déjà deviné"
 guess_today = "Devine la photo !"
 hint_real_time = "Heure réelle"
