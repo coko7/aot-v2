@@ -157,6 +157,9 @@ struct DayPage {
     t: Tr,
     title: String,
     day: u32,
+    /// Neighbouring unlocked days, with their link text.
+    prev: Option<(u32, String)>,
+    next: Option<(u32, String)>,
     logged_in: bool,
     picture: Option<Picture>,
     guess: Option<GuessView>,
@@ -215,10 +218,13 @@ pub async fn day(
         _ => None,
     };
 
+    let day_link = |d: u32| (d, ctx.t.get("day.title").replace("{day}", &d.to_string()));
     render(DayPage {
         t: ctx.t,
         title: ctx.t.get("day.title").replace("{day}", &day.to_string()),
         day,
+        prev: (day > 1).then(|| day_link(day - 1)),
+        next: Some(day + 1).filter(|d| edition.is_unlocked(*d, now)).map(day_link),
         logged_in: ctx.user.is_some(),
         can_guess: ctx.user.is_some() && guess.is_none() && picture.is_some() && edition.accepts_guess(day, now),
         picture,

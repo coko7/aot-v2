@@ -24,6 +24,7 @@ game_over_text = "The game has ended! Thank you for playing this year's edition!
 
 [day]
 title = "Day {day}"
+nav = "Other days"
 already_guessed = "Already guessed"
 guess_today = "Guess today's picture!"
 hint_real_time = "Actual time"

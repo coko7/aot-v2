@@ -192,6 +192,24 @@ async fn unlocked_day_without_picture_is_coming_soon() {
 }
 
 #[tokio::test]
+async fn day_page_links_to_neighbouring_unlocked_days() {
+    let edition = game::current();
+    let app = app_at(edition.unlock_at(3) + Duration::minutes(1)).await;
+
+    let first = get(&app, "/day/1", None).await.body;
+    assert!(!first.contains(r#"rel="prev""#), "no day 0");
+    assert!(first.contains(r#"<a href="/day/2" rel="next">Day 2"#));
+
+    let middle = get(&app, "/day/2", None).await.body;
+    assert!(middle.contains(r#"<a href="/day/1" rel="prev"><span aria-hidden="true">&#xF104;</span> Day 1</a>"#));
+    assert!(middle.contains(r#"<a href="/day/3" rel="next">Day 3"#));
+
+    let last = get(&app, "/day/3", None).await.body;
+    assert!(last.contains(r#"<a href="/day/2" rel="prev">"#));
+    assert!(!last.contains(r#"rel="next""#), "day 4 is still locked");
+}
+
+#[tokio::test]
 async fn game_over_reveals_answers_and_blocks_guesses() {
     let edition = game::current();
     let app = app_at(edition.ends_at + Duration::hours(1)).await;

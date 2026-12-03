@@ -8,6 +8,13 @@
     --important-color: #f38ba8;
 }
 
+.day-nav {
+    display: flex;
+    justify-content: center;
+    gap: 2em;
+    margin-bottom: 1em;
+}
+
 #daily-pic {
     /* as wide as the page column allows */
     max-width: 100%;
