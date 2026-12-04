@@ -2,13 +2,18 @@ main {
     text-align: center;
 }
 
+/* Links that don't fit wrap to a second centred row; a link's icon never splits from its label. */
 main>.navbar {
     display: flex;
-    flex-direction: row;
-    justify-items: center;
+    flex-wrap: wrap;
     align-items: center;
-    align-content: center;
     justify-content: center;
+    row-gap: 0.75em;
+    padding: 0;
+}
+
+main>.navbar>li {
+    white-space: nowrap;
 }
 
 span.wheel {
@@ -105,4 +110,15 @@ a.day-link.disabled {
 #podium .podium-score {
     color: var(--text-color);
     font-size: 1rem;
+}
+
+/* Phones: a smaller title so the tree stays on the same line as the name. */
+@media screen and (max-width: 650px) {
+    header>h1 {
+        font-size: 1.5em;
+    }
+
+    span.wheel {
+        font-size: 28px;
+    }
 }
