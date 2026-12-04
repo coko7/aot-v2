@@ -8,6 +8,12 @@
 # `en` is required. A missing language shows the English notes.
 
 [[release]]
+version = "2.3.1"
+date = 2026-12-04
+en = ["Home page: the title and the links fit better on phones."]
+fr = ["Page d'accueil : le titre et les liens s'affichent mieux sur téléphone."]
+
+[[release]]
 version = "2.3.0"
 date = 2026-12-03
 en = [
