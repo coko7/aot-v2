@@ -163,3 +163,4 @@ Without that cookie, the language comes from the browser's `Accept-Language` hea
 ## License
 
 MIT. The bundled [0xProto](https://github.com/0xType/0xProto) Nerd Font has its own license in `static/fonts/`.
+It is cut down to the glyphs the site uses: run `scripts/subset_font.py` after adding an icon.
