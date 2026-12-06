@@ -8,6 +8,12 @@
 # `en` is required. A missing language shows the English notes.
 
 [[release]]
+version = "2.3.2"
+date = 2026-12-06
+en = ["Pages load faster: the font went from 2.4 MB to 39 KB."]
+fr = ["Les pages se chargent plus vite : la police passe de 2,4 Mo à 39 Ko."]
+
+[[release]]
 version = "2.3.1"
 date = 2026-12-04
 en = ["Home page: the title and the links fit better on phones."]
