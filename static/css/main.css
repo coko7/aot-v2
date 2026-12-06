@@ -8,9 +8,10 @@
     --important-color: #f38ba8;
 }
 
+/* Only Latin text and the icons in use: run scripts/subset_font.py after adding an icon. */
 @font-face {
     font-family: "0xProto Nerd Font";
-    src: url("/static/fonts/0xProtoNerdFont-Regular.ttf") format("truetype");
+    src: url("/static/fonts/0xProtoNerdFont-subset.woff2") format("woff2");
     font-weight: normal;
     font-style: normal;
     font-display: swap;
