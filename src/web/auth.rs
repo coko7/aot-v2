@@ -23,7 +23,11 @@ use crate::i18n::Tr;
 
 // ---------- passwords ----------
 
+/// Each Argon2 run takes 19 MiB: a burst of logins waits here instead of running out of memory.
+static HASHING: tokio::sync::Semaphore = tokio::sync::Semaphore::const_new(4);
+
 pub async fn hash_password(password: String) -> anyhow::Result<String> {
+    let _permit = HASHING.acquire().await?;
     tokio::task::spawn_blocking(move || {
         Argon2::default()
             .hash_password(password.as_bytes())
@@ -34,6 +38,7 @@ pub async fn hash_password(password: String) -> anyhow::Result<String> {
 }
 
 async fn verify_password(password: String, hash: String) -> anyhow::Result<bool> {
+    let _permit = HASHING.acquire().await?;
     tokio::task::spawn_blocking(move || {
         let parsed = PasswordHash::new(&hash).map_err(|e| anyhow!("stored hash is invalid: {e}"))?;
         Ok(Argon2::default().verify_password(password.as_bytes(), &parsed).is_ok())
@@ -485,5 +490,15 @@ mod tests {
         let hash = hash_password("correct horse".into()).await.unwrap();
         assert!(verify_password("correct horse".into(), hash.clone()).await.unwrap());
         assert!(!verify_password("wrong horse".into(), hash).await.unwrap());
+    }
+
+    #[tokio::test]
+    async fn password_checks_wait_for_a_free_slot() {
+        let all_slots = HASHING.acquire_many(4).await.unwrap();
+        // An invalid hash fails at once: only waiting for a slot can make this time out.
+        let check = verify_password("x".into(), "not a hash".into());
+        assert!(tokio::time::timeout(Duration::from_millis(100), check).await.is_err());
+        drop(all_slots);
+        assert!(verify_password("x".into(), "not a hash".into()).await.is_err());
     }
 }
