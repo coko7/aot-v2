@@ -332,10 +332,18 @@ async fn static_pages_render() {
         ("/login", 200),
         ("/signup", 200),
         ("/leaderboard", 200),
+        ("/day/1", 200),
         ("/nope", 404),
         ("/day/abc", 404),
     ] {
-        assert_eq!(get(&app, uri, None).await.status.as_u16(), status, "{uri}");
+        let reply = get(&app, uri, None).await;
+        assert_eq!(reply.status.as_u16(), status, "{uri}");
+        // Static files are cached for an hour: a new release must change their URLs.
+        for link in reply.body.split("=\"/static/").skip(1) {
+            let url = link.split('"').next().unwrap();
+            let versioned = url.ends_with(&format!("?v={}", crate::changelog::VERSION));
+            assert!(versioned, "{uri}: /static/{url} has no ?v=");
+        }
     }
     assert_eq!(get(&app, "/me", None).await.location(), "/login");
 
