@@ -287,17 +287,17 @@ pub async fn guess(
 
 // ---------- leaderboard ----------
 
-pub struct Standing {
-    pub name: String,
-    pub guesses: usize,
-    pub total: u32,
-    pub accuracy: Option<u32>,
-    pub hidden: bool,
+struct Standing {
+    name: String,
+    guesses: usize,
+    total: u32,
+    accuracy: Option<u32>,
+    hidden: bool,
     last_guess_at: Option<DateTime<Utc>>,
 }
 
 /// Everyone's score for an edition, best first. Ties go to whoever made their last guess earlier.
-pub async fn standings(pool: &SqlitePool, edition: &Edition) -> anyhow::Result<Vec<Standing>> {
+async fn standings(pool: &SqlitePool, edition: &Edition) -> anyhow::Result<Vec<Standing>> {
     let answers: HashMap<u32, u32> = db::pictures(pool, edition.year)
         .await?
         .into_iter()

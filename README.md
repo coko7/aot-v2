@@ -115,20 +115,6 @@ docker compose exec aot aot user delete <name> --yes     # also deletes their gu
 Deleting can't be undone, and it removes the player from past leaderboards too. To keep someone off the leaderboard
 but keep their data, hide them instead.
 
-### Import the 2025 edition (v1 data)
-
-Run once, **before the game opens**, so returning players log in to their old account and keep their name.
-Empty the token fields of `users.json` first.
-
-```console
-# with users.json, pictures.json and day-pics/ copied to ./import/v1 on the server
-docker compose exec aot aot import-v1 \
-    --users /import/v1/users.json --pictures /import/v1/pictures.json --images /import/v1/day-pics
-```
-
-Everything goes in one transaction: players, the 25 pictures (copied under random names) and all guesses.
-A player who already has a v2 account is reused, not duplicated. A second import is refused.
-
 ### Backup
 
 ```console

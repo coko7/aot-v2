@@ -1,16 +1,13 @@
 //! Admin commands: `aot picture ...`, `aot user ...`.
 
 use anyhow::{Context, bail, ensure};
-use chrono::{DateTime, Utc};
 use clap::Subcommand;
 use exif::{Exif, In, Reader, Tag, Value};
 use image::imageops::FilterType;
 use image::{DynamicImage, ImageDecoder, ImageReader};
 use rand::RngExt;
 use rand::distr::Alphanumeric;
-use serde::Deserialize;
 use sqlx::SqlitePool;
-use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
 use crate::config::Config;
@@ -351,166 +348,10 @@ pub async fn user(cmd: UserCmd, pool: &SqlitePool) -> anyhow::Result<()> {
     Ok(())
 }
 
-/// Arguments of `aot import-v1`.
-#[derive(clap::Args)]
-pub struct ImportV1 {
-    /// v1 users.json. Token fields are never read, but empty them before copying the file around.
-    #[arg(long)]
-    users: PathBuf,
-    /// v1 pictures.json.
-    #[arg(long)]
-    pictures: PathBuf,
-    /// Folder holding the v1 picture files (matched by file name).
-    #[arg(long)]
-    images: PathBuf,
-    #[arg(long, default_value_t = 2025)]
-    edition: i32,
-}
-
-#[derive(Deserialize)]
-struct V1User {
-    id: String,
-    username: String,
-    /// May be null (redacted); filled in again at the next OAuth login.
-    oauth_username: Option<String>,
-    oauth_provider: String,
-    hidden: bool,
-    guess_data: HashMap<u32, V1Guess>,
-}
-
-#[derive(Deserialize)]
-struct V1Guess {
-    taken_at: DateTime<Utc>,
-    hm: (u32, u32),
-}
-
-#[derive(Deserialize)]
-struct V1Picture {
-    id: u32,
-    path: PathBuf,
-    original_date: String,
-    time_taken: String,
-    #[serde(default)]
-    location: Option<String>,
-}
-
-/// Imports a v1 edition: players keep their name and login, their guesses and the pictures become an archive.
-pub async fn import_v1(args: ImportV1, config: &Config, pool: &SqlitePool) -> anyhow::Result<()> {
-    let edition = edition_arg(Some(args.edition))?;
-    ensure!(
-        db::pictures(pool, edition.year).await?.is_empty(),
-        "edition {} was already imported",
-        edition.year
-    );
-    let v1_users: Vec<V1User> =
-        serde_json::from_str(&std::fs::read_to_string(&args.users)?).context("parsing the users file")?;
-    let v1_pictures: Vec<V1Picture> =
-        serde_json::from_str(&std::fs::read_to_string(&args.pictures)?).context("parsing the pictures file")?;
-
-    // Validate everything before touching the database or the pictures folder.
-    let mut sources = Vec::new();
-    let mut pictures = Vec::new();
-    for p in &v1_pictures {
-        ensure!((1..=game::DAYS).contains(&p.id), "picture day {} is out of range", p.id);
-        let answer =
-            game::parse_hm(&p.time_taken).with_context(|| format!("day {}: bad time {}", p.id, p.time_taken))?;
-        let src = args
-            .images
-            .join(p.path.file_name().with_context(|| format!("day {}: bad path", p.id))?);
-        ensure!(src.is_file(), "day {}: missing image {}", p.id, src.display());
-        sources.push(src);
-        pictures.push(Picture {
-            edition: edition.year,
-            day: p.id,
-            file: format!("{}.jpg", random_hex()),
-            answer_minutes: answer,
-            date_hint: p.original_date.clone(),
-            location_hint: p.location.clone().unwrap_or_default(),
-        });
-    }
-    let days: HashSet<u32> = pictures.iter().map(|p| p.day).collect();
-    let mut users = Vec::new();
-    let mut taken_names = Vec::new();
-    for u in v1_users {
-        for (day, g) in &u.guess_data {
-            ensure!(
-                days.contains(day),
-                "{} guessed day {day}, which has no picture",
-                u.username
-            );
-            ensure!(
-                g.hm.0 < 24 && g.hm.1 < 60,
-                "{} has an invalid guess for day {day}",
-                u.username
-            );
-        }
-        let new_player = db::user_by_identity(pool, &u.oauth_provider, &u.id).await?.is_none();
-        if new_player && db::user_by_name(pool, &u.username).await?.is_some() {
-            taken_names.push(u.username.clone());
-        }
-        users.push(db::ImportUser {
-            guesses: u
-                .guess_data
-                .into_iter()
-                .map(|(day, g)| (day, g.hm.0 * 60 + g.hm.1, g.taken_at))
-                .collect(),
-            provider: u.oauth_provider,
-            subject: u.id,
-            name: u.username,
-            account_name: u.oauth_username.unwrap_or_default(),
-            hidden: u.hidden,
-        });
-    }
-    ensure!(
-        taken_names.is_empty(),
-        "these names already belong to other accounts, rename those accounts first: {}",
-        taken_names.join(", ")
-    );
-
-    // v1 pictures were already resized and stripped of metadata by its import script: a plain copy is enough.
-    std::fs::create_dir_all(config.pictures_dir())?;
-    for (src, p) in sources.iter().zip(&pictures) {
-        std::fs::copy(src, config.pictures_dir().join(&p.file))?;
-    }
-    let result = db::import_edition(pool, edition.year, &pictures, &users).await;
-    if result.is_err() {
-        for p in &pictures {
-            std::fs::remove_file(config.pictures_dir().join(&p.file)).ok();
-        }
-    }
-    let (created, reused) = result?;
-    let guesses: usize = users.iter().map(|u| u.guesses.len()).sum();
-    println!(
-        "Imported edition {}: {} pictures, {guesses} guesses, {created} new players, {reused} existing players.",
-        edition.year,
-        pictures.len()
-    );
-    println!("Top 5 with the {} scoring rules:", edition.year);
-    for (i, s) in web::standings(pool, edition)
-        .await?
-        .iter()
-        .filter(|s| !s.hidden)
-        .take(5)
-        .enumerate()
-    {
-        println!("{:>3}. {:<24} {:>5}", i + 1, s.name, s.total);
-    }
-    Ok(())
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    const USERS: &str = r#"[
-      {"id": "42", "username": "many-bun", "oauth_username": "bob", "oauth_provider": "github", "hidden": false,
-       "access_token": "", "access_token_expire_at": null, "refresh_token": null,
-       "guess_data": {"1": {"taken_at": "2025-12-01T09:36:11.094118662Z", "hm": [8, 16]}}},
-      {"id": "7", "username": "quiet-rook", "oauth_username": null, "oauth_provider": "discord", "hidden": true,
-       "access_token": "", "access_token_expire_at": null, "refresh_token": null, "guess_data": {}}
-    ]"#;
-    const PICTURES: &str = r#"[{"id": 1, "path": "day-pics/01.jpg", "original_date": "Mid-November",
-                               "time_taken": "07:01", "location": "Up North"}]"#;
+    use chrono::Utc;
 
     fn test_config(dir: &Path) -> Config {
         Config {
@@ -608,59 +449,6 @@ mod tests {
         user(delete(true), &pool).await.unwrap();
         assert!(db::users(&pool).await.unwrap().is_empty());
         assert_eq!(db::guess_count(&pool, year, 1).await.unwrap(), 0);
-    }
-
-    #[tokio::test]
-    async fn imports_a_v1_export() {
-        let pool = db::connect_memory().await;
-        let dir = std::env::temp_dir().join(format!("aot-import-{:x}", rand::random::<u64>()));
-        std::fs::create_dir_all(dir.join("day-pics")).unwrap();
-        std::fs::write(dir.join("day-pics/01.jpg"), b"jpeg").unwrap();
-        std::fs::write(dir.join("users.json"), USERS).unwrap();
-        std::fs::write(dir.join("pictures.json"), PICTURES).unwrap();
-        let config = test_config(&dir);
-        let args = || ImportV1 {
-            users: dir.join("users.json"),
-            pictures: dir.join("pictures.json"),
-            images: dir.join("day-pics"),
-            edition: 2025,
-        };
-        // The second player already signed in to v2: their account is reused, not duplicated.
-        let existing = db::create_user(&pool, "discord", "7", "al", None).await.unwrap();
-
-        import_v1(args(), &config, &pool).await.unwrap();
-
-        let bob = db::user_by_identity(&pool, "github", "42").await.unwrap().unwrap();
-        assert_eq!((bob.name.as_str(), bob.account_name.as_str()), ("many-bun", "bob"));
-        let guess = db::guess(&pool, bob.id, 2025, 1).await.unwrap().unwrap();
-        assert_eq!(guess.guess_minutes, 8 * 60 + 16);
-        let picture = db::picture(&pool, 2025, 1).await.unwrap().unwrap();
-        assert_eq!(
-            (picture.answer_minutes, picture.location_hint.as_str()),
-            (7 * 60 + 1, "Up North")
-        );
-        assert!(config.pictures_dir().join(&picture.file).is_file());
-        // 75 minutes off under the 2025 rules: the same 178 points v1 gave
-        let score =
-            game::edition(2025)
-                .unwrap()
-                .score(1, picture.answer_minutes, guess.guess_minutes, guess.created_at);
-        assert_eq!(score.base, 178);
-        assert_eq!(
-            db::user_by_identity(&pool, "discord", "7").await.unwrap().unwrap().name,
-            existing.name
-        );
-        assert_eq!(db::users(&pool).await.unwrap().len(), 2);
-        assert_eq!(
-            db::hidden_players(&pool).await.unwrap(),
-            [(existing.id, 2025)],
-            "hidden in the imported edition only"
-        );
-
-        assert!(
-            import_v1(args(), &config, &pool).await.is_err(),
-            "a second import is refused"
-        );
     }
 
     #[tokio::test]
