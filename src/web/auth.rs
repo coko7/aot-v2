@@ -439,8 +439,18 @@ async fn fetch_identity(
         .error_for_status()?
         .json()
         .await?;
+    // Keys only: the values are personal data.
+    parse_identity(provider, &info).ok_or_else(|| {
+        let keys: Vec<&String> = info.as_object().map(|o| o.keys().collect()).unwrap_or_default();
+        anyhow!("unexpected user info, keys: {keys:?}")
+    })
+}
+
+/// Reads (provider user id, provider account name) from the provider's user info.
+/// The id is the account key: changing its format gives returning players a new, empty account.
+fn parse_identity(provider: Provider, info: &serde_json::Value) -> Option<(String, String)> {
     let text = |key: &str| info[key].as_str().map(str::to_owned);
-    let identity = match provider {
+    match provider {
         Provider::Discord => text("id").zip(text("username")),
         Provider::GitHub => info["id"].as_u64().map(|id| id.to_string()).zip(text("login")),
         Provider::Microsoft => text("id").map(|id| {
@@ -451,12 +461,7 @@ async fn fetch_identity(
                     .unwrap_or_default(),
             )
         }),
-    };
-    // Keys only: the values are personal data.
-    identity.ok_or_else(|| {
-        let keys: Vec<&String> = info.as_object().map(|o| o.keys().collect()).unwrap_or_default();
-        anyhow!("unexpected user info, keys: {keys:?}")
-    })
+    }
 }
 
 #[cfg(test)]
@@ -483,6 +488,31 @@ mod tests {
         assert_eq!(client_ip(&headers), "direct");
         headers.insert("x-forwarded-for", "6.6.6.6, 1.2.3.4".parse().unwrap());
         assert_eq!(client_ip(&headers), "1.2.3.4");
+    }
+
+    #[test]
+    fn identity_from_each_provider() {
+        let parse = |provider, json: &str| parse_identity(provider, &serde_json::from_str(json).unwrap());
+        let pair = |id: &str, name: &str| Some((id.to_owned(), name.to_owned()));
+        // GitHub sends its id as a number; it is stored as text, like the v1 import did ("42").
+        assert_eq!(
+            parse(Provider::GitHub, r#"{"id": 42, "login": "bob"}"#),
+            pair("42", "bob")
+        );
+        assert_eq!(
+            parse(Provider::Discord, r#"{"id": "7", "username": "al"}"#),
+            pair("7", "al")
+        );
+        let ms = r#"{"id": "4f2a9c1e-8b3d-4e5f-a6b7-c8d9e0f1a2b3", "userPrincipalName": "a@b.eu"}"#;
+        assert_eq!(
+            parse(Provider::Microsoft, ms),
+            pair("4f2a9c1e-8b3d-4e5f-a6b7-c8d9e0f1a2b3", "a@b.eu")
+        );
+        assert_eq!(
+            parse(Provider::Microsoft, r#"{"id": "x", "displayName": "Al"}"#),
+            pair("x", "Al")
+        );
+        assert_eq!(parse(Provider::Discord, r#"{"id": "7"}"#), None, "no username");
     }
 
     #[tokio::test]
