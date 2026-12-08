@@ -9,6 +9,7 @@
 }
 
 /* Only Latin text and the icons in use: run scripts/subset_font.py after adding an icon. */
+/* shortcut: this URL has no ?v=, so browsers keep the old font up to an hour after it changes; rename the file if a new icon must show at once. */
 @font-face {
     font-family: "0xProto Nerd Font";
     src: url("/static/fonts/0xProtoNerdFont-subset.woff2") format("woff2");
