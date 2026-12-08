@@ -8,6 +8,12 @@
 # `en` is required. A missing language shows the English notes.
 
 [[release]]
+version = "2.3.3"
+date = 2026-12-08
+en = ["After an update, pages no longer show old styles or broken icons for up to an hour."]
+fr = ["Après une mise à jour, les pages n'affichent plus d'anciens styles ni d'icônes cassées pendant une heure."]
+
+[[release]]
 version = "2.3.2"
 date = 2026-12-06
 en = ["Pages load faster: the font went from 2.4 MB to 39 KB."]
