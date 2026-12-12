@@ -32,7 +32,7 @@
             <th>{{ t.get("leaderboard.user") }}</th>
             <th class="guesses">{{ t.get("leaderboard.guesses") }}</th>
             <th>{{ t.get("leaderboard.score") }}</th>
-            <th>{{ t.get("leaderboard.accuracy") }}</th>
+            <th class="accuracy">{{ t.get("leaderboard.accuracy") }}</th>
         </tr>
         {% for row in rows %}
         <tr class="rank-{{ row.rank }}{% if row.standing.hidden %} hidden{% endif %}">
