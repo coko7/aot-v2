@@ -119,34 +119,58 @@ tr:nth-child(even) {
     /* background-color: var(--sub-header-color); */
 }
 
-/* Phones: show the guesses header as an icon and tighten cells so the table fits without scrolling sideways. */
+/* Phones: five columns don't fit, so each player gets two lines. The header row has the same layout: labels sit above their values. */
 @media screen and (max-width: 650px) {
     table {
+        display: block;
         width: 100%;
+        max-width: 28rem;
         margin: 1em 0;
+    }
+
+    tbody {
+        display: block;
+    }
+
+    tr {
+        display: grid;
+        grid-template:
+            "rank user user score"
+            "rank guesses accuracy score" / 3.2rem 7rem 1fr auto;
+        align-items: center;
+        row-gap: 4px;
+        padding: 10px 0;
+        border-bottom: 1px solid var(--surface-color);
     }
 
     td,
     th {
-        padding: 6px 4px;
+        padding: 0;
+        border: none;
     }
 
-    th {
-        font-size: 0.85em;
+    tr>:nth-child(1) {
+        grid-area: rank;
     }
 
-    /* The label is too wide: hide it from view, screen readers still read it. */
-    th.guesses {
-        font-size: 0;
+    tr>:nth-child(2) {
+        grid-area: user;
     }
 
-    th.guesses::before {
-        content: '' / "";
-        font-size: 1rem;
+    tr>:nth-child(3) {
+        grid-area: guesses;
+        font-size: 0.8rem;
     }
 
-    td.guesses span {
-        display: none;
+    tr>:nth-child(4) {
+        grid-area: score;
+        /* The star is wider than its box and gets cut off without the right padding. */
+        padding: 0 8px 0 4px;
+    }
+
+    tr>:nth-child(5) {
+        grid-area: accuracy;
+        font-size: 0.8rem;
     }
 
     /* A name without hyphens can't wrap otherwise and pushes the table off the screen. */
@@ -155,7 +179,6 @@ tr:nth-child(even) {
     }
 }
 
-td.rank,
 td.score,
 td.accuracy {
     white-space: nowrap;
