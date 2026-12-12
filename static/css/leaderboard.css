@@ -119,11 +119,7 @@ tr:nth-child(even) {
     /* background-color: var(--sub-header-color); */
 }
 
-.guesses-phone {
-    display: none;
-}
-
-/* Phones: move the guesses under the score and tighten cells so the table fits without scrolling sideways. */
+/* Phones: show the guesses header as an icon and tighten cells so the table fits without scrolling sideways. */
 @media screen and (max-width: 650px) {
     table {
         width: 100%;
@@ -135,12 +131,22 @@ tr:nth-child(even) {
         padding: 6px 4px;
     }
 
-    .guesses {
-        display: none;
+    th {
+        font-size: 0.85em;
     }
 
-    .guesses-phone {
-        display: block;
+    /* The label is too wide: hide it from view, screen readers still read it. */
+    th.guesses {
+        font-size: 0;
+    }
+
+    th.guesses::before {
+        content: '' / "";
+        font-size: 1rem;
+    }
+
+    td.guesses span {
+        display: none;
     }
 
     /* A name without hyphens can't wrap otherwise and pushes the table off the screen. */
@@ -149,6 +155,7 @@ tr:nth-child(even) {
     }
 }
 
+td.rank,
 td.score,
 td.accuracy {
     white-space: nowrap;

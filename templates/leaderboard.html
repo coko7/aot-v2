@@ -31,7 +31,7 @@
             <th>{{ t.get("leaderboard.rank") }}</th>
             <th>{{ t.get("leaderboard.user") }}</th>
             <th class="guesses">{{ t.get("leaderboard.guesses") }}</th>
-            <th>{{ t.get("leaderboard.score") }} <small class="guesses-phone">{{ t.get("leaderboard.guesses") }}</small></th>
+            <th>{{ t.get("leaderboard.score") }}</th>
             <th>{{ t.get("leaderboard.accuracy") }}</th>
         </tr>
         {% for row in rows %}
@@ -39,9 +39,7 @@
             <td class="rank">{{ row.rank }}</td>
             <td class="username">{{ row.standing.name }}</td>
             <td class="guesses">{{ row.standing.guesses }} <span aria-hidden="true">&#xF274;</span></td>
-            <td class="score">{{ row.standing.total }} <span aria-hidden="true">&#xF005;</span>
-                <small class="guesses-phone">{{ row.standing.guesses }} <span aria-hidden="true">&#xF274;</span></small>
-            </td>
+            <td class="score">{{ row.standing.total }} <span aria-hidden="true">&#xF005;</span></td>
             <td class="accuracy">{% if let Some(accuracy) = row.standing.accuracy %}{{ accuracy }} <span aria-hidden="true">&#xF08C9;</span>{% endif %}</td>
         </tr>
         {% endfor %}
