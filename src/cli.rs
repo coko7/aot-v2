@@ -20,6 +20,7 @@ const MAX_WIDTH: u32 = 1600;
 #[derive(Subcommand)]
 pub enum PictureCmd {
     /// Import a photo for a day: reads the answer from EXIF, saves a resized copy without any metadata.
+    #[command(aliases = ["imp", "i"])]
     Import {
         file: PathBuf,
         #[arg(long)]
@@ -36,6 +37,7 @@ pub enum PictureCmd {
         edition: Option<i32>,
     },
     /// Change the answer or the hints of an imported day.
+    #[command(aliases = ["ed", "e"])]
     Edit {
         #[arg(long)]
         day: u32,
@@ -52,6 +54,7 @@ pub enum PictureCmd {
         force: bool,
     },
     /// List imported pictures.
+    #[command(aliases = ["ls", "l"])]
     List {
         #[arg(long)]
         edition: Option<i32>,
@@ -61,6 +64,7 @@ pub enum PictureCmd {
 #[derive(Subcommand)]
 pub enum UserCmd {
     /// List all users.
+    #[command(aliases = ["ls", "l"])]
     List,
     /// Hide a user from one edition's leaderboard.
     Hide {

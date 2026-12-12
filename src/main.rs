@@ -24,12 +24,13 @@ enum Command {
     /// Run the web server (default).
     Serve,
     /// Import and edit daily pictures.
-    #[command(subcommand)]
+    #[command(subcommand, aliases = ["pic", "p"])]
     Picture(cli::PictureCmd),
     /// Manage players.
-    #[command(subcommand)]
+    #[command(subcommand, aliases = ["usr", "u"])]
     User(cli::UserCmd),
     /// Write a consistent copy of the database to PATH (must not exist yet).
+    #[command(aliases = ["back", "bak"])]
     Backup { path: PathBuf },
 }
 
