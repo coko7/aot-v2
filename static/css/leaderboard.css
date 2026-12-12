@@ -119,7 +119,11 @@ tr:nth-child(even) {
     /* background-color: var(--sub-header-color); */
 }
 
-/* Phones: drop the guesses column and tighten cells so the table fits without scrolling sideways. */
+.guesses-phone {
+    display: none;
+}
+
+/* Phones: move the guesses under the score and tighten cells so the table fits without scrolling sideways. */
 @media screen and (max-width: 650px) {
     table {
         width: 100%;
@@ -133,6 +137,10 @@ tr:nth-child(even) {
 
     .guesses {
         display: none;
+    }
+
+    .guesses-phone {
+        display: block;
     }
 
     /* A name without hyphens can't wrap otherwise and pushes the table off the screen. */
