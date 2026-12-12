@@ -8,6 +8,18 @@
 # `en` is required. A missing language shows the English notes.
 
 [[release]]
+version = "2.4.0"
+date = 2026-12-12
+en = [
+    "Leaderboard: phones now show the number of guesses instead of the accuracy.",
+    "Leaderboard: the text about the points is shorter and clearer.",
+]
+fr = [
+    "Classement : sur téléphone, le nombre de jours devinés remplace la précision.",
+    "Classement : le texte sur les points est plus court et plus clair.",
+]
+
+[[release]]
 version = "2.3.3"
 date = 2026-12-08
 en = ["After an update, pages no longer show old styles or broken icons for up to an hour."]
