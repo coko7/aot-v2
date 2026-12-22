@@ -8,6 +8,12 @@
 # `en` is required. A missing language shows the English notes.
 
 [[release]]
+version = "2.5.0"
+date = 2026-12-22
+en = ["Admins can now close signups at a set time. Existing players can still log in."]
+fr = ["Les admins peuvent maintenant fermer les inscriptions à une date donnée. Les joueurs déjà inscrits peuvent toujours se connecter."]
+
+[[release]]
 version = "2.4.0"
 date = 2026-12-12
 en = [
