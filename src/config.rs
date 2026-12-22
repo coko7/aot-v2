@@ -13,6 +13,8 @@ pub struct Config {
     pub discord: Option<OAuthCreds>,
     pub github: Option<OAuthCreds>,
     pub microsoft: Option<OAuthCreds>,
+    /// No new accounts from this instant on (`AOT_SIGNUPS_CLOSE_AT`, RFC 3339). Existing accounts still log in.
+    pub signups_close_at: Option<chrono::DateTime<chrono::Utc>>,
     /// Debug builds only: pretend the current time is this (`AOT_FAKE_NOW`, RFC 3339).
     pub fake_now: Option<chrono::DateTime<chrono::Utc>>,
 }
@@ -42,6 +44,11 @@ impl Config {
             None
         };
 
+        let signups_close_at = var("AOT_SIGNUPS_CLOSE_AT")
+            .map(|v| chrono::DateTime::parse_from_rfc3339(&v).map(|d| d.to_utc()))
+            .transpose()
+            .context("AOT_SIGNUPS_CLOSE_AT must be RFC 3339, e.g. 2026-12-10T05:00:00Z")?;
+
         Ok(Self {
             listen: var("AOT_LISTEN").unwrap_or_else(|| "127.0.0.1:7878".into()),
             base_url: var("AOT_BASE_URL")
@@ -53,6 +60,7 @@ impl Config {
             discord: creds("DISCORD"),
             github: creds("GITHUB"),
             microsoft: creds("MICROSOFT"),
+            signups_close_at,
             fake_now,
         })
     }

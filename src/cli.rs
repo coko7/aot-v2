@@ -366,6 +366,7 @@ mod tests {
             discord: None,
             github: None,
             microsoft: None,
+            signups_close_at: None,
             fake_now: None,
         }
     }

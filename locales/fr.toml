@@ -80,6 +80,8 @@ error_password_length = "Le mot de passe doit faire entre 8 et 128 caractères."
 error_password_mismatch = "Les mots de passe ne correspondent pas."
 oauth_failed = "Échec de la connexion"
 oauth_failed_text = "Le fournisseur de connexion a refusé ou échoué. Tu peux réessayer."
+signups_closed = "Inscriptions fermées"
+signups_closed_text = "Il n'est plus possible de créer un compte. Les joueurs qui en ont déjà un peuvent toujours se connecter."
 
 [leaderboard]
 title = "Classement"

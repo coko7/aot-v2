@@ -80,6 +80,8 @@ error_password_length = "The password must be 8 to 128 characters long."
 error_password_mismatch = "The passwords do not match."
 oauth_failed = "Login failed"
 oauth_failed_text = "The login provider refused or failed the login. You can try again."
+signups_closed = "Signups are closed"
+signups_closed_text = "New accounts can no longer be created. Players who already have one can still log in."
 
 [leaderboard]
 title = "Leaderboard"

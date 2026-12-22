@@ -81,6 +81,11 @@ pub async fn serve(config: Config, pool: SqlitePool) -> anyhow::Result<()> {
 }
 
 impl AppState {
+    /// Whether new accounts (password or first OAuth login) can be created right now.
+    pub fn signups_open(&self) -> bool {
+        self.config.signups_close_at.is_none_or(|at| self.clock.now() < at)
+    }
+
     pub fn new(config: Config, pool: SqlitePool, clock: Clock) -> Self {
         let http = reqwest::Client::builder()
             .user_agent("advent-of-time")
