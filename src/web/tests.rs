@@ -41,6 +41,7 @@ async fn app_with(now: DateTime<Utc>, tweak: impl FnOnce(&mut AppState)) -> (Rou
         discord: None,
         github: None,
         microsoft: None,
+        signups_close_at: None,
         fake_now: None,
     };
     let store = SqliteStore::new(pool.clone());
@@ -320,6 +321,40 @@ async fn auth_rules() {
     )
     .await;
     assert!(short.body.contains("8 to 128"));
+}
+
+#[tokio::test]
+async fn signups_close_at_the_configured_time() {
+    let close_at = game::current().starts_at + Duration::days(3);
+    let close = move |state: &mut AppState| Arc::make_mut(&mut state.config).signups_close_at = Some(close_at);
+    let signup_link = r#"href="/signup""#;
+
+    let (before, _) = app_with(close_at - Duration::hours(1), close).await;
+    signup(&before, "early").await;
+    assert!(get(&before, "/login", None).await.body.contains(signup_link));
+
+    let (after, pool) = app_with(close_at, close).await;
+    assert!(!get(&after, "/login", None).await.body.contains(signup_link));
+    assert!(get(&after, "/signup", None).await.body.contains("Signups are closed"));
+    let refused = post(
+        &after,
+        "/signup",
+        None,
+        "email=late@example.com&password=secretpass&password_confirm=secretpass",
+    )
+    .await;
+    assert!(refused.body.contains("Signups are closed"));
+    let late = db::user_by_identity(&pool, "password", "late@example.com")
+        .await
+        .unwrap();
+    assert!(late.is_none(), "no account was created");
+
+    let hash = hash_password("secretpass".into()).await.unwrap();
+    db::create_user(&pool, "password", "old@example.com", "old@example.com", Some(&hash))
+        .await
+        .unwrap();
+    let login = post(&after, "/login", None, "email=old@example.com&password=secretpass").await;
+    assert_eq!(login.status, StatusCode::SEE_OTHER, "existing players still log in");
 }
 
 #[tokio::test]

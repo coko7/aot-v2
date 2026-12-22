@@ -32,6 +32,8 @@
         <button type="submit">{{ t.get("auth.submit_login") }}</button>
     </form>
 
+    {% if signups_open %}
     <p>{{ t.get("auth.no_account") }} <a href="/signup">{{ t.get("auth.signup_link") }}</a></p>
+    {% endif %}
 </main>
 {% endblock %}

@@ -89,13 +89,14 @@ struct LoginPage {
     providers: Vec<ProviderLink>,
     email: String,
     error: Option<&'static str>,
+    signups_open: bool,
 }
 
 impl LoginPage {
-    fn new(t: Tr, config: &Config, email: String, error: Option<&'static str>) -> Self {
+    fn new(t: Tr, state: &AppState, email: String, error: Option<&'static str>) -> Self {
         let providers = Provider::ALL
             .into_iter()
-            .filter(|p| p.creds(config).is_some())
+            .filter(|p| p.creds(&state.config).is_some())
             .map(|p| ProviderLink {
                 id: p.id(),
                 label: p.label(),
@@ -107,15 +108,24 @@ impl LoginPage {
             providers,
             email,
             error,
+            signups_open: state.signups_open(),
         }
     }
+}
+
+fn signups_closed_page(t: Tr) -> AppResult {
+    render(MessagePage {
+        t,
+        title: t.get("auth.signups_closed"),
+        text: t.get("auth.signups_closed_text"),
+    })
 }
 
 pub async fn login_page(ctx: Ctx, State(state): State<AppState>) -> AppResult {
     if ctx.user.is_some() {
         return Ok(Redirect::to("/me").into_response());
     }
-    render(LoginPage::new(ctx.t, &state.config, String::new(), None))
+    render(LoginPage::new(ctx.t, &state, String::new(), None))
 }
 
 #[derive(Deserialize)]
@@ -132,7 +142,7 @@ pub async fn login(
 ) -> AppResult {
     let t = ctx.t;
     let email = normalize_email(&form.email);
-    let fail = |key: &str| render(LoginPage::new(t, &state.config, email.clone(), Some(t.get(key))));
+    let fail = |key: &str| render(LoginPage::new(t, &state, email.clone(), Some(t.get(key))));
 
     let window = Duration::from_secs(15 * 60);
     let ip = client_ip(&headers);
@@ -160,9 +170,12 @@ struct SignupPage {
     error: Option<&'static str>,
 }
 
-pub async fn signup_page(ctx: Ctx) -> AppResult {
+pub async fn signup_page(ctx: Ctx, State(state): State<AppState>) -> AppResult {
     if ctx.user.is_some() {
         return Ok(Redirect::to("/me").into_response());
+    }
+    if !state.signups_open() {
+        return signups_closed_page(ctx.t);
     }
     render(SignupPage {
         t: ctx.t,
@@ -185,6 +198,9 @@ pub async fn signup(
     Form(form): Form<SignupForm>,
 ) -> AppResult {
     let t = ctx.t;
+    if !state.signups_open() {
+        return signups_closed_page(t);
+    }
     let email = normalize_email(&form.email);
     let fail = |key: &str| {
         render(SignupPage {
@@ -414,6 +430,10 @@ pub async fn oauth_callback(
                 db::update_account_name(&state.pool, user.id, &account_name).await?;
             }
             user
+        }
+        None if !state.signups_open() => {
+            tracing::info!("refused new {} user: signups are closed", provider.id());
+            return signups_closed_page(t);
         }
         None => {
             let user = db::create_user(&state.pool, provider.id(), &subject, &account_name, None).await?;

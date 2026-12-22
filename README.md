@@ -35,6 +35,7 @@ All configuration comes from environment variables. See [.env.example](.env.exam
 | `AOT_DATA_DIR` | `data` | Holds `aot.db` and `pictures/` |
 | `AOT_STATIC_DIR` | `static` | |
 | `AOT_{DISCORD,GITHUB,MICROSOFT}_CLIENT_ID` / `_SECRET` | unset | A provider appears on the login page only when both are set |
+| `AOT_SIGNUPS_CLOSE_AT` | unset | RFC 3339 time, e.g. `2026-12-10T05:00:00Z`. From then on no new accounts (password or first OAuth login); existing players still log in |
 | `AOT_FAKE_NOW` | unset | Debug builds only |
 
 Edition dates and scoring rules are code, in [src/game.rs](src/game.rs) (`EDITIONS`). Add an entry for each new year,
